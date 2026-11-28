@@ -298,7 +298,7 @@ export function createExhibits({ plan, works, renderer, anchors, rig, camera }) 
       state.nearest = nearest?.spot;
       // Before a phone or a roll-up, standing, the picture slides up until the stand's middle is at the
       // middle of the screen: the lens moves, not the look, so that its sides stay upright.
-      const upright = nearest?.kind.image === 'page' && slow && rig.mode === 'walk' ? nearest : undefined;
+      const upright = nearest?.kind.image === 'page' && slow && rig.mode === 'walk' && state.framed ? nearest : undefined;
       const want = upright ? ((camera.position.y - upright.spot.place.y - (upright.kind.bottom + upright.kind.height + 0.1) / 2) / upright.distance / tanHalf()) * (innerHeight / 2) : 0;
       shift += (want - shift) * (1 - Math.exp(-dt / 0.35));
       if (Math.abs(shift) > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, shift, innerWidth, innerHeight);

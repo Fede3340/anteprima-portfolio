@@ -201,8 +201,7 @@ async function start(root) {
     else planets[current.index].firstChild.focus();
   }
 
-  // Closing gives the mouse back to the park; a click or a key allows it, Esc does not, and then the
-  // park asks for a click. With no capture to take back (a phone), nothing happens.
+  // Closing leaves the pointer free: a click on the scene takes it again.
   function closePanel(keepFocus) {
     if (panel.hidden) return;
     panel.hidden = true;
@@ -210,7 +209,6 @@ async function start(root) {
     panel.classList.remove('is-searching');
     if (keepFocus && bar.contains(opener)) opener.focus();
     else document.activeElement?.blur();
-    world.controls.lock();
   }
 
   // The ring of light closes on the place one leaves, the eyes move, it opens on the new one.
@@ -240,12 +238,10 @@ async function start(root) {
     document.dispatchEvent(new CustomEvent('travel:arrived', { detail: { zone: place.id } }));
   }
 
-  // A place chosen by click or key: the panel closes and the mouse is taken back in the same gesture.
-  // Without a gesture (a portal of the park) the capture is left as it is.
+  // A place chosen by click or key: the panel closes and one goes there.
   function go(place, event) {
     closePanel(false);
     if (event?.type === 'click') event.currentTarget.blur();
-    if (event) world.controls.lock();
     if (place !== currentPlace()) jump(place);
   }
 

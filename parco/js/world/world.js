@@ -20,8 +20,6 @@ const RUN_ACCEL = 14;
 const GLIDE = 0.05;
 const GLIDE_MAX = 8;
 const GLIDE_FADE = 0.25;
-// The look's rest walking: just below level.
-const LEVEL = -0.05;
 // A walk to a point takes a moment that grows with the way, never more than 2.2 s even from island to
 // island (0.6 s between two works side by side, 1.2 s across an island): the pace for the metres. It
 // starts softly (full pace within 0.4 s) and comes to its end softly, braking over the last third.
@@ -31,7 +29,8 @@ const RISE = 0.4;
 const BRAKE = 0.35;
 const JUMP_SPEED = 3.4;
 const GRAVITY = 11;
-const PITCH = THREE.MathUtils.degToRad(35);
+// The look up and down: as far as it goes without turning over.
+const PITCH = THREE.MathUtils.degToRad(65);
 // The look turns to where it is sent in about a quarter of a second, softly at its end.
 const STEER = 0.25;
 const STEER_MAX = 4;
@@ -110,10 +109,12 @@ export function createWorld(canvas, { plan, reducedMotion, renderer = new THREE.
     state.hop = 0.001;
   };
 
+  // Any walk or turn the park was making by itself ends here, and the framing of a work with it.
   const stop = () => {
     state.route = [];
     state.turnTo = undefined;
     state.pitchTo = undefined;
+    state.framed = false;
   };
 
   // Stands at a point of an island at once, looking at its works, or, where it has none, along the
@@ -133,13 +134,20 @@ export function createWorld(canvas, { plan, reducedMotion, renderer = new THREE.
   place(plan.landing, plan.landing.start);
 
   const controls = createControls(canvas, {
-    onLook(yaw, pitch) {
+    // The look is the visitor's. With the mouse's pointer taken (aim) it always moves a little: on a
+    // way that «Avanti» or a click asked for, the look is led to the end and comes back free there.
+    // A drag (a finger, or a mouse without the lock) takes over: whatever the park was doing ends.
+    onLook(yaw, pitch, source) {
       if (rig.mode !== 'walk') return;
+      if (source === 'aim' && (state.route.length || state.turnTo !== undefined || state.pitchTo !== undefined)) return;
+      if (source === 'drag') {
+        stop();
+        listeners.wander?.();
+      }
       state.heading += yaw;
-      state.turnTo = undefined;
-      state.pitchTo = undefined;
       state.pitch = Math.max(-PITCH, Math.min(PITCH, state.pitch + pitch));
     },
+    onAim: (on) => listeners.aim?.(on),
     onHold(on) {
       if (rig.mode !== 'walk') return;
       state.hold = on;
@@ -151,7 +159,7 @@ export function createWorld(canvas, { plan, reducedMotion, renderer = new THREE.
     // The wheel down walks forward along the look, up walks back; a walk to a point gives way.
     onWheel(pixels) {
       if (rig.mode !== 'walk') return;
-      if (state.route.length) stop();
+      stop();
       state.glide = Math.max(-GLIDE_MAX, Math.min(GLIDE_MAX, state.glide + pixels * GLIDE));
       listeners.wander?.();
     },
@@ -310,20 +318,22 @@ export function createWorld(canvas, { plan, reducedMotion, renderer = new THREE.
   function move(dt) {
     const keys = controls.held(dt);
     state.heading += keys.turn;
-    // Sent to look at something, the look goes there, walking too; otherwise walking it comes back
-    // level to the horizon.
-    const walking = Math.abs(state.speed) > 0.3;
+    // Sent to look at something, the look goes there, walking too; otherwise it stays where the
+    // visitor left it.
+    if (keys.walk || keys.side) state.framed = false;
     if (state.pitchTo !== undefined) {
       state.pitch += (state.pitchTo - state.pitch) * (1 - Math.exp(-dt / STEER));
       if (Math.abs(state.pitchTo - state.pitch) < 0.002) state.pitchTo = undefined;
-    } else if (walking) state.pitch += (LEVEL - state.pitch) * (1 - Math.exp(-dt / 0.3));
+    }
     if (state.turnTo !== undefined && steer(state.turnTo, dt) < 0.005) state.turnTo = undefined;
     const step = state.route[0];
     let want = 0;
     let rate = ACCEL;
     if (state.hold) want = HURRY;
-    else if (keys.walk) {
-      want = keys.walk * (keys.run ? RUN : STRIDE);
+    else if (keys.walk || keys.side) {
+      // A step sideways (A, D) goes at the pace of a step ahead, aside from the look; on the stones of
+      // a path there is no aside.
+      want = (keys.side && !state.path ? 1 : keys.walk) * (keys.run ? RUN : STRIDE);
       if (keys.run || Math.abs(state.speed) > STRIDE) rate = RUN_ACCEL;
     } else if (step) {
       // Up to the route's pace softly, and braking over its last stretch so as to stop on its end.
@@ -351,12 +361,14 @@ export function createWorld(canvas, { plan, reducedMotion, renderer = new THREE.
         state.t = step.to;
         state.route.shift();
       }
-      // The look turns as much as the path turns, so that one looking aside goes on looking aside;
-      // on a phone a walk to a point also turns it slowly the way it goes.
+      // On a way that was asked for, the look turns with the path; walked by oneself, it stays where
+      // it is.
       path.curve.getTangentAt(Math.min(1, Math.max(0, state.t / path.length)), tangent);
-      const turn = Math.atan2(tangent.z, tangent.x) - bend;
-      state.heading += Math.atan2(Math.sin(turn), Math.cos(turn));
-      if (step?.path === path && state.turnTo === undefined) steer(Math.atan2(sign * tangent.z, sign * tangent.x), dt);
+      if (step?.path === path) {
+        const turn = Math.atan2(tangent.z, tangent.x) - bend;
+        state.heading += Math.atan2(Math.sin(turn), Math.cos(turn));
+        if (state.turnTo === undefined) steer(Math.atan2(sign * tangent.z, sign * tangent.x), dt);
+      }
       if (state.t <= 0) leave(path, false);
       else if (state.t >= path.length) leave(path, true);
       else return;
@@ -368,7 +380,7 @@ export function createWorld(canvas, { plan, reducedMotion, renderer = new THREE.
     }
 
     const { island } = state;
-    let way = state.heading;
+    let way = state.heading + (keys.side && !state.hold ? Math.atan2(keys.side, keys.walk) : 0);
     if (step?.island) {
       const dx = step.x - state.x;
       const dz = step.z - state.z;
@@ -541,11 +553,6 @@ export function createWorld(canvas, { plan, reducedMotion, renderer = new THREE.
       return go([...route(end, mouth(plan, end, path)), { path, to: t }]);
     },
     // Walks to an island: to its arrival point, or to a place given by id.
-    // A few steps ahead, the way the look faces: along the path if one is on the stones.
-    ahead(metres) {
-      if (state.path) return go([{ path: state.path, to: Math.min(state.path.length, Math.max(0, state.t + facing() * metres)) }]);
-      return go([{ island: state.island, x: state.x + Math.cos(state.heading) * metres, z: state.z + Math.sin(state.heading) * metres }]);
-    },
     goIsland(id) {
       const island = typeof id === 'string' ? islandOf(plan, id) : id;
       this.goTo(island, island.arrival.x, island.arrival.z);

@@ -36,8 +36,9 @@ const NEAR_ENOUGH = 6.5;
 // A card of the visit is seen from this far, its sculpture under it.
 const CARD_AWAY = 7;
 const FLIGHT = 1.4;
-// A click on the sky: this many metres ahead.
-const STEP_AHEAD = 4;
+// A click on the ground goes this far at most, and never off the island one is on: further, it walks
+// this far that way and stops. Other islands are reached by «Avanti», their names and the bridges.
+const REACH = 12;
 // Round a work's frame on the screen, a click still opens it rather than walking (pixels).
 const MARGIN = 40;
 // Where «Avanti» goes next, said in full.
@@ -205,6 +206,8 @@ function visit(index) {
 const faceStop = (stop) => {
   const { look } = sight(stop);
   world.face(look.x, look.z, look.y);
+  // Before a work reached by a command, the lens may frame it (exhibits.js); walking by oneself ends it.
+  world.state.framed = Boolean(stop.work);
 };
 
 // One step of the walk, the only way to «Avanti» (way 1) and «Indietro» (way -1), for the bar, the
@@ -240,9 +243,15 @@ export const front = () => {
 // The label next to the mouse that says what a click does there; not on a phone.
 const label = element('div', { className: 'pointer-label', hidden: true });
 document.body.append(label);
+// The mark in the middle of the screen while the mouse is the look: what a click acts on.
+const aimMark = element('div', { className: 'mirino', ariaHidden: 'true' });
+document.body.append(aimMark);
 document.addEventListener('pointermove', (event) => {
-  // Beside the hand, never past the right edge of the screen.
-  if (event.pointerType === 'mouse') label.style.transform = `translate(${Math.min(event.clientX + 18, innerWidth - label.offsetWidth - 8)}px, ${event.clientY + 24}px)`;
+  // Beside the hand, never past the right edge of the screen; with the pointer taken, beside the mark.
+  const aiming = world?.controls.locked();
+  const x = aiming ? innerWidth / 2 : event.clientX;
+  const y = aiming ? innerHeight / 2 : event.clientY;
+  if (event.pointerType === 'mouse') label.style.transform = `translate(${Math.min(x + 18, innerWidth - label.offsetWidth - 8)}px, ${y + 24}px)`;
 });
 const toward = (zone, title) => TOWARD[zone] ?? `a ${title}`;
 // The jump to an island, which the travel bar makes.
@@ -264,7 +273,11 @@ async function fly(up, zone) {
   await world.rig.go(up ? 'above' : 'walk', reducedMotion.matches ? 0 : FLIGHT);
   flying = false;
 }
-above.addEventListener('click', () => fly(world?.rig.mode !== 'above'));
+// The button lets go of the focus once pressed, so that Space is «Avanti» again, not this button.
+above.addEventListener('click', () => {
+  above.blur();
+  fly(world?.rig.mode !== 'above');
+});
 
 // The path and the metres along it of a point on its stones.
 function stoneAt(point) {
@@ -337,6 +350,36 @@ function build(texts, pictures, sprites, eyes) {
   ring.renderOrder = 3;
   ring.visible = false;
   world.scene.add(ring);
+  // Where a click on the ground is taking one: a light ring there, gone on arrival or on a stop.
+  const goalRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff4ec', transparent: true, opacity: 0.9, depthWrite: false }));
+  goalRing.renderOrder = 3;
+  goalRing.visible = false;
+  world.scene.add(goalRing);
+  // Where a click on the ground or a stone may take one, within REACH and on the island one is on
+  // (whole: the point itself is reached); undefined where it cannot.
+  const reach = (ground) => {
+    const { state } = world;
+    if (world.land.stones.includes(ground.object)) {
+      const [path, t] = stoneAt(ground.point);
+      const island = world.here();
+      const near = state.path === path ? state.t : island.index === path.from ? 0 : island.index === path.to ? path.length : undefined;
+      // From an island, the walk to the first stone counts in the reach; with none left, or on a
+      // path that does not leave this island, one walks that way on the island, below.
+      const end = near !== undefined && state.path !== path && path.curve.getPointAt(near / path.length);
+      const left = REACH - (end ? Math.hypot(end.x - state.x, end.z - state.z) : 0);
+      if (near !== undefined && left > 0) {
+        const to = Math.min(near + left, Math.max(near - left, t));
+        return { path, to, whole: Math.abs(to - t) < 0.1 };
+      }
+    }
+    if (state.path) return undefined;
+    const dx = ground.point.x - state.x;
+    const dz = ground.point.z - state.z;
+    const metres = Math.hypot(dx, dz) || 1;
+    const whole = metres <= REACH && ground.object.userData.island === world.here();
+    const k = whole ? 1 : Math.min(metres, REACH) / metres;
+    return { island: world.here(), x: state.x + dx * k, z: state.z + dz * k, whole };
+  };
 
   // Under the hand, one frame in three, walking too: the hand presses over what a click opens; the
   // label beside it always says what a click does there; the ring marks the ground. Over a name in
@@ -353,17 +396,23 @@ function build(texts, pictures, sprites, eyes) {
     if (frame++ % 3) return;
     const { work, thing, ground } = pick(at.x, at.y);
     $('.park').classList.toggle('is-over', Boolean(work || thing));
-    ring.visible = Boolean(ground);
-    if (ground) ring.position.copy(ground.point).setY(ground.point.y + 0.04);
+    const goal = ground && reach(ground);
+    ring.visible = Boolean(goal);
+    if (goal) ring.position.copy(ground.point).setY(ground.point.y + 0.04);
     const title = work && works[work.id].title;
-    if (work) say(work === front() ? `${verb()} per aprire: ${title}` : `${verb()} per andare a: ${title}`);
-    else if (ground) say(`${verb()} per andare qui`);
-    else if (!thing) say(`${verb()} per andare avanti`);
+    if (world.state.route.length && (work || goal)) say(`${verb()} per fermarti`);
+    else if (work) say(work === front() ? `${verb()} per aprire: ${title}` : `${verb()} per andare a: ${title}`);
+    else if (goal) say(goal.whole ? `${verb()} per andare qui` : `${verb()} per avvicinarti`);
     else say('');
   };
 
+  let goal;
   world.add({
     update() {
+      if (goal && !world.state.route.length) goal = undefined;
+      goalRing.visible = Boolean(goal);
+      if (goal) goalRing.position.set(goal.x, goal.y + 0.05, goal.z);
+      world.controls.allow(world.rig.mode === 'walk' && $('.threshold').hidden && !story.work && !leaning());
       // The light of the sun fades out down to the far edge of the sea of clouds as high as it is seen
       // from the eyes (js/world/sky.js): seen from above too, where that edge is far lower, the sky
       // meets the sea without a line (the arrival sets it itself while it is on).
@@ -412,13 +461,15 @@ function build(texts, pictures, sprites, eyes) {
     });
   };
   addEventListener('resize', () => anchors.remeasure());
-  hint.textContent = `Premi Avanti, oppure ${verb().toLowerCase()} dove vuoi andare`;
+  hint.textContent = verb() === 'Clicca' && world.controls.aims() ? 'Premi Avanti, oppure clicca sulla scena e guarda col mouse' : `Premi Avanti, oppure ${verb().toLowerCase()} dove vuoi andare`;
   // What one can always do, said always, over the bar: on a phone where to tap, on a computer how to
   // look round and walk.
-  const guide = element('p', {
-    className: 'guide',
-    textContent: verb() === 'Tocca' ? 'Tocca dove vuoi andare · Trascina per guardarti intorno' : 'Clicca e trascina per guardarti intorno · W A S D per camminare · Maiusc per correre',
-  });
+  const GUIDE = {
+    free: world.controls.aims() ? 'Clicca sulla scena per guardarti intorno col mouse · W A S D per camminare · Maiusc per correre' : 'Clicca e trascina per guardarti intorno · W A S D per camminare · Maiusc per correre',
+    aiming: 'Muovi il mouse per guardare · Clicca per andare · Esc o Q per usare i pulsanti',
+    touch: 'Tocca dove vuoi andare · Trascina per guardarti intorno',
+  };
+  const guide = element('p', { className: 'guide', textContent: verb() === 'Tocca' ? GUIDE.touch : GUIDE.free });
   document.body.append(guide);
   // Before everything already asked for: on an island with works, the covers near; then the
   // cut-outs of the island one is on, small; then the covers if they have not come first, and the
@@ -450,7 +501,13 @@ function build(texts, pictures, sprites, eyes) {
     },
     // A swipe: a step of the walk.
     step: (way) => advance(way),
-    // Walking by oneself with the wheel: «Avanti» goes on from where one gets to.
+    // The mouse taken as the look, or given back: the mark in the middle and the guide say which.
+    aim(on) {
+      document.documentElement.classList.toggle('is-aiming', on);
+      guide.textContent = on ? GUIDE.aiming : GUIDE.free;
+      if (on) hint.classList.add('is-gone');
+    },
+    // Walking by oneself with the wheel or a drag: «Avanti» goes on from where one gets to.
     wander() {
       arriving = undefined;
       at = -1;
@@ -461,8 +518,15 @@ function build(texts, pictures, sprites, eyes) {
     // a few steps ahead. On the way somewhere, the walk turns to the new place without stopping.
     tap(x, y) {
       if (world.rig.mode !== 'walk') return;
-      const { work, thing, ground } = pick(x, y);
       hint.classList.add('is-gone');
+      // On the way somewhere (a click or «Avanti»), a click stops there, and does nothing else.
+      if (world.state.route.length) {
+        world.stop();
+        arriving = undefined;
+        at = -1;
+        return;
+      }
+      const { work, thing, ground } = pick(x, y);
       if (work) {
         sound.play('tap');
         if (work === front() || Math.hypot(world.camera.position.x - work.x, world.camera.position.z - work.z) < NEAR_ENOUGH) open(work.id, { x, y });
@@ -474,13 +538,19 @@ function build(texts, pictures, sprites, eyes) {
       if (thing) {
         if (park.touch(thing)) sound.play('tap');
       } else if (ground) {
+        const to = reach(ground);
+        if (!to) return;
         sound.play('drop');
-        if (world.land.stones.includes(ground.object)) world.goAlong(...stoneAt(ground.point));
-        else {
-          world.land.ripple(ground.point.x, ground.point.z);
-          world.goTo(ground.object.userData.island, ground.point.x, ground.point.z);
+        if (to.path) {
+          world.goAlong(to.path, to.to);
+          const at = to.path.curve.getPointAt(to.to / to.path.length);
+          goal = { x: at.x, y: at.y, z: at.z };
+        } else {
+          world.land.ripple(to.x, to.z);
+          world.goTo(to.island, to.x, to.z);
+          goal = { x: to.x, y: ground.point.y, z: to.z };
         }
-      } else world.ahead(STEP_AHEAD);
+      }
     },
   });
   // The door opens when the first island is drawn, in its light pictures (tools/build-light.py).
@@ -494,6 +564,15 @@ addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     if (world?.rig.mode === 'above') fly(false);
     else if (story.work) close();
+    else if (world?.state.route.length) {
+      world.stop();
+      arriving = undefined;
+      at = -1;
+    }
+    return;
+  }
+  if ((event.key === 'q' || event.key === 'Q') && world?.controls.locked()) {
+    world.controls.unlock();
     return;
   }
   if (story.work) {
@@ -515,18 +594,30 @@ addEventListener('keydown', (event) => {
   }
   else if (event.target.closest?.('a, button')) return;
   else if (event.key === 'Enter' && front()) open(front().id);
-  else if (event.key === ' ') {
+  else if (event.key === ' ' || event.key === 'Enter') {
     event.preventDefault();
     advance();
   }
 });
 addEventListener('keyup', (event) => world?.controls.key(event, false));
 
-$('.brand').addEventListener('click', (event) => {
+// The name in the corner: back to the start of the site, the crossroads, not across the islands; a
+// short veil hides the change (none without motion).
+$('.brand').addEventListener('click', async (event) => {
   event.preventDefault();
   if (!world || !$('.threshold').hidden) return;
   close();
-  chain.then(() => world.goIsland(plan.landing));
+  await chain;
+  const veil = !reducedMotion.matches;
+  if (veil) {
+    document.documentElement.classList.add('is-veiled');
+    await new Promise((done) => setTimeout(done, 260));
+  }
+  above.setAttribute('aria-pressed', 'false');
+  world.place(plan.landing, plan.landing.start);
+  history.replaceState(null, '', location.pathname + location.search);
+  threshold.toFork();
+  document.documentElement.classList.remove('is-veiled');
 });
 
 let parkIn = false;
@@ -581,6 +672,9 @@ try {
 // Where the walk begins, from the shape of the park alone (the islands and their paths do not depend
 // on the works): at the first island, looking along the way to its path out (world.js, place). An
 // address that asks for a place or a work waits for the park, as it needs the works to be found.
+// #parco: the park chosen already on the page of all the works; #bivio: straight to the crossroads.
+const comeFor = { '#parco': 'park', '#bivio': 'fork' }[location.hash];
+if (comeFor) history.replaceState(null, '', location.pathname + location.search);
 const asked = WORK.test(location.hash) || ZONE.test(location.hash);
 if (eyes && !asked) {
   const outline = planPark({ chapters: [] }, {});
@@ -588,6 +682,8 @@ if (eyes && !asked) {
   const toward = mouth(outline, landing, landing.out);
   const { start } = landing;
   threshold.start({ ...eyes, state: { x: start.x, y: landing.centre.y, z: start.z, heading: Math.atan2(toward.z - start.z, toward.x - start.x), pitch: 0.06 } }, things);
+  if (comeFor === 'park') threshold.straight();
+  else if (comeFor === 'fork') threshold.toFork();
 }
 
 // The park, during the way down; the line under «Entra nel parco» says how far it has come.

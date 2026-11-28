@@ -55,18 +55,21 @@ export function fadeIn(material, { alphaTest = 0 } = {}) {
   requestAnimationFrame(step);
 }
 
-export function loadTexture(path, renderer, { cutOut = false } = {}) {
+// renderer: to send the picture to the graphics card at once; without it, it goes when first drawn.
+// repeat: a picture laid again and again along its width.
+export function loadTexture(path, renderer, { cutOut = false, repeat = false } = {}) {
   return new Promise((done, fail) => {
     waiting.push(() => new Promise((finished) => (cutOut ? cutLoader : loader).load(asset(path), (bitmap) => {
       const texture = new THREE.Texture(bitmap);
       texture.flipY = false;
       texture.colorSpace = cutOut ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      texture.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+      if (repeat) texture.wrapS = THREE.RepeatWrapping;
       texture.needsUpdate = true;
       // The bitmap is let go with the texture.
       texture.addEventListener('dispose', () => bitmap.close());
       // Uploaded now, outside the frame that will first show it.
-      renderer.initTexture(texture);
+      renderer?.initTexture(texture);
       done(texture);
       finished();
     }, undefined, (error) => {

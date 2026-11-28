@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/BufferGeometryUtils.js';
 import { instances } from './instances.js';
+import { tones } from './grade.js';
 import { MOODS, mouth } from './layout.js';
+import { loadTexture } from './textures.js';
 
 // The haze far away, light blue, and the sea of clouds under it.
 export const HAZE = '#cfe3f6';
@@ -159,18 +161,17 @@ function createFloor(plan, island) {
   return floor;
 }
 
-// The way on each island, a little darker than the floor, the clearest line of the place: peach from
-// where one arrives to where the next path leaves and a few steps towards the works; in the island's
-// own colour (MOODS) on its last stretch, from where the path comes in to where one arrives, like the
-// stones of the path that brings one there. Worked out once into a picture of the whole park seen from
-// above (about 0.3 m a pixel) holding, for each pixel, how far it is from the edge of the way and the
-// colour of the nearest stretch, and a second one with how near the dry end of a stroke it is; the
-// floor reads them and paints the way as a stroke of a brush, with a clean edge.
+// The way on each island, the clearest line of the place: strokes of light peach paint from where one
+// arrives to where the next path leaves and a few steps towards the works; in the island's own colour
+// (MOODS) on its last stretch, from where the path comes in to where one arrives, like the stones of the
+// path that brings one there. Each stroke is a ribbon laid on the floor and painted with a real stroke
+// of a brush, as wide as the ribbon: its start, its body laid again and again along it at its own
+// length (never stretched), its end.
 const WAY_WIDTH = 1.5;
-const WAY_COLOUR = '#f4a982';
-const WAY_PIXELS = 1024;
-// Metres of distance from the edge across the whole of the picture's 0-255 range.
-const WAY_RAMP = 1.6;
+// Over the floor, and drawn over it where the ribbon dips under a bump between two of its corners.
+const WAY_LIFT = 0.05;
+const WAY_STEP = 0.5;
+const WAY_PICTURES = { start: 'img/park/pennellata-attacco.webp', body: 'img/park/pennellata-corpo.webp', end: 'img/park/pennellata-coda.webp' };
 const accentOf = (island) => MOODS[island.id].accent;
 // The two ends of the way through the whole park, where a brush lies (park.js): its first stroke
 // begins four metres ahead of where the visit begins, in the first look; on its last one, where the
@@ -186,64 +187,115 @@ export function wayEnds(plan) {
   const e = Math.hypot(leaveLast.x - last.arrival.x, leaveLast.z - last.arrival.z);
   return { begin, end: { x: leaveLast.x - ((leaveLast.x - last.arrival.x) / e) * 2.8, z: leaveLast.z - ((leaveLast.z - last.arrival.z) / e) * 2.8 } };
 }
-function ways(plan) {
-  const reach = Math.max(...plan.islands.map((island) => Math.hypot(island.centre.x, island.centre.z) + island.radius)) + 2;
-  const metres = (2 * reach) / WAY_PIXELS;
-  const data = new Uint8Array(WAY_PIXELS * WAY_PIXELS * 4);
-  const tails = new Uint8Array(WAY_PIXELS * WAY_PIXELS * 4);
+// [from, to, colour, metres it runs on past to] of every stroke, the islands' own stretches last, so
+// that they lie over the others where they meet. A stroke that ends where another begins runs a metre
+// on, so that its dry end lies over the other's start.
+function strokes(plan) {
+  const peach = [];
+  const own = [];
   for (const island of plan.islands) {
     const here = island.arrival;
-    // [from, to, colour, whether the stroke ends at to], the island's own stretch last, so that it
-    // wins where they meet; it flows into the others where one arrives.
-    const segments = [[here, mouth(plan, island, island.out), WAY_COLOUR, true]];
-    if (island === plan.landing) segments.push([wayEnds(plan).begin, mouth(plan, island, island.out), WAY_COLOUR, true]);
+    const out = mouth(plan, island, island.out);
+    // On the first island, two strokes: the second begins where the brush lies.
+    if (island === plan.landing) {
+      const { begin } = wayEnds(plan);
+      peach.push([here, begin, 1], [begin, out, 0]);
+    } else peach.push([here, out, 0]);
     const works = plan.works.filter((work) => work.island === island.index);
     if (works.length) {
       const x = works.reduce((sum, work) => sum + work.x, 0) / works.length;
       const z = works.reduce((sum, work) => sum + work.z, 0) / works.length;
-      segments.push([here, { x: here.x + (x - here.x) * 0.6, z: here.z + (z - here.z) * 0.6 }, WAY_COLOUR, true]);
+      peach.push([here, { x: here.x + (x - here.x) * 0.6, z: here.z + (z - here.z) * 0.6 }, 0]);
     }
-    segments.push([mouth(plan, island, island.in), here, accentOf(island), false]);
-    const rgb = segments.map(([, , hex]) => hex.slice(1).match(/../g).map((pair) => parseInt(pair, 16)));
-    const from = (v) => Math.max(0, Math.floor((v - island.radius - 2 + reach) / metres));
-    const to = (v) => Math.min(WAY_PIXELS - 1, Math.ceil((v + island.radius + 2 + reach) / metres));
-    for (let row = from(island.centre.z); row <= to(island.centre.z); row++) {
-      for (let column = from(island.centre.x); column <= to(island.centre.x); column++) {
-        const px = (column + 0.5) * metres - reach;
-        const pz = (row + 0.5) * metres - reach;
-        let best = Infinity;
-        let nearest = 0;
-        let along = 0;
-        segments.forEach(([a, b], k) => {
-          const dx = b.x - a.x;
-          const dz = b.z - a.z;
-          const t = Math.min(1, Math.max(0, ((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz)));
-          const d = Math.hypot(px - a.x - dx * t, pz - a.z - dz * t);
-          if (d <= best) {
-            best = d;
-            nearest = k;
-            along = t;
-          }
-        });
-        const at = (row * WAY_PIXELS + column) * 4;
-        const inside = Math.min(1, Math.max(0, 0.5 + (WAY_WIDTH / 2 - best) / WAY_RAMP));
-        if (inside <= data[at + 3] / 255) continue;
-        data.set([...rgb[nearest], Math.round(inside * 255)], at);
-        // The last three metres and a half of a stroke that ends there, where the brush runs dry.
-        const length = Math.hypot(segments[nearest][1].x - segments[nearest][0].x, segments[nearest][1].z - segments[nearest][0].z);
-        tails[at] = segments[nearest][3] ? Math.round(255 * Math.min(1, Math.max(0, 1 - ((1 - along) * length) / 3.5))) : 0;
-      }
-    }
+    own.push([mouth(plan, island, island.in), here, accentOf(island), 1]);
   }
-  const picture = (pixels, colorSpace) => Object.assign(new THREE.DataTexture(pixels, WAY_PIXELS, WAY_PIXELS), { colorSpace, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, needsUpdate: true });
-  return { map: picture(data, THREE.SRGBColorSpace), tail: picture(tails, THREE.NoColorSpace), box: new THREE.Vector3(-reach, -reach, 2 * reach) };
+  return [...peach.map(([a, b, on]) => [a, b, '#ffffff', on]), ...own];
+}
+// The paint: the picture's own colour in the light of the hour (its lit tone), where a white copy
+// keeps the peach of the paint and a coloured one takes its colour at the paint's lightness. The
+// pictures come premultiplied and undecoded (textures.js), so that the dark of their clear pixels
+// never rims the edge: back to their colour first.
+function paint(map) {
+  const material = new THREE.MeshBasicMaterial({ map, vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uLit = tones.uLit;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uLit;')
+      .replace('#include <color_fragment>', `diffuseColor.rgb /= max(sampledDiffuseColor.a, 0.004);
+        diffuseColor.rgb *= diffuseColor.rgb;
+        vec3 paintLuma = vec3(0.2126, 0.7152, 0.0722);
+        if (vColor.r + vColor.g + vColor.b < 2.99) diffuseColor.rgb = min(vec3(1.0), vColor.rgb * dot(diffuseColor.rgb, paintLuma) / max(dot(vColor.rgb, paintLuma), 0.01));
+        diffuseColor.rgb *= uLit;`);
+  };
+  return material;
+}
+// The ribbons of the way, empty until their three pictures arrive (they are small); then the start of
+// every stroke, the body and the end, each one mesh for the whole park.
+function createWay(plan) {
+  const object = new THREE.Group();
+  const lines = strokes(plan);
+  const names = Object.keys(WAY_PICTURES);
+  Promise.all(names.map((name) => loadTexture(WAY_PICTURES[name], undefined, { cutOut: true, repeat: name === 'body' }))).then((pictures) => {
+    // The length on the ground of each picture, at the width of the way.
+    const lengths = pictures.map((picture) => (WAY_WIDTH * picture.image.width) / picture.image.height);
+    const parts = names.map(() => ({ positions: [], uvs: [], colours: [], index: [] }));
+    const colour = new THREE.Color();
+    // A piece of the ribbon from `from` to `to` metres along the stroke a→b, its picture running from
+    // u0 to u1 along it.
+    const lay = (part, a, b, from, to, u0, u1) => {
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      const dx = (b.x - a.x) / length;
+      const dz = (b.z - a.z) / length;
+      const steps = Math.max(1, Math.ceil((to - from) / WAY_STEP));
+      const first = part.positions.length / 3;
+      for (let i = 0; i <= steps; i++) {
+        const s = from + ((to - from) * i) / steps;
+        for (let j = 0; j <= 2; j++) {
+          const side = (j / 2 - 0.5) * WAY_WIDTH;
+          const x = a.x + dx * s - dz * side;
+          const z = a.z + dz * s + dx * side;
+          part.positions.push(x, heightAt(plan, x, z) + WAY_LIFT, z);
+          part.uvs.push(u0 + ((u1 - u0) * i) / steps, j / 2);
+          part.colours.push(colour.r, colour.g, colour.b);
+        }
+        if (!i) continue;
+        for (let j = 0; j < 2; j++) {
+          const here = first + i * 3 + j;
+          part.index.push(here - 3, here, here + 1, here - 3, here + 1, here - 2);
+        }
+      }
+    };
+    for (const [a, b, hex, on] of lines) {
+      colour.set(hex);
+      const length = Math.hypot(b.x - a.x, b.z - a.z) + on;
+      // A short stroke is all start and end, each shortened in proportion.
+      const squeeze = Math.min(1, length / (lengths[0] + lengths[2]));
+      const start = lengths[0] * squeeze;
+      const end = length - lengths[2] * squeeze;
+      lay(parts[0], a, b, 0, start, 0, 1);
+      if (end > start) lay(parts[1], a, b, start, end, 0, (end - start) / lengths[1]);
+      lay(parts[2], a, b, end, length, 0, 1);
+    }
+    parts.forEach((part, k) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(part.positions, 3));
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(part.uvs, 2));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(part.colours, 3));
+      geometry.setIndex(part.index);
+      const mesh = new THREE.Mesh(geometry, paint(pictures[k]));
+      // Never in the way of a touch on the floor under it.
+      mesh.raycast = () => {};
+      object.add(mesh);
+    });
+  });
+  return object;
 }
 
-// way: 'floor' paints the ways on it, 'all' makes it all way (the stones). plain: without the felt,
-// the billows of light, the shadows of the clouds and the rings, for slow machines.
-function floorMaterial(uniforms, { way, plain = false } = {}) {
+// stones: the stones of the paths, each in the colour of its copy (the island it leads to). plain:
+// without the felt, the billows of light, the shadows of the clouds and the rings, for slow machines.
+function floorMaterial(uniforms, { stones = false, plain = false } = {}) {
   const material = new THREE.MeshLambertMaterial({ color: '#f2f6fc', emissive: '#2f3e58' });
-  material.customProgramCacheKey = () => `floor-${way}-${plain}`;
+  material.customProgramCacheKey = () => `floor-${stones}-${plain}`;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -256,12 +308,6 @@ function floorMaterial(uniforms, { way, plain = false } = {}) {
         uniform float uTime;
         uniform vec3 uLine;
         uniform vec4 uRipples[${RIPPLES}];
-        uniform sampler2D uWayMap, uWayTail;
-        uniform vec3 uWayBox;
-        float onWay;
-        float wayShade = 0.0;
-        float wayStreak = 1.0;
-        vec3 wayHue;
         ${NOISE}
         float line(float d, float pixels) {
           return 1.0 - smoothstep(pixels * 0.5, pixels * 0.5 + 1.0, abs(d) / max(fwidth(d), 1e-5));
@@ -280,47 +326,9 @@ function floorMaterial(uniforms, { way, plain = false } = {}) {
         float cloud = noise(at * 0.045 + vec2(uTime * 0.015, uTime * 0.007));
         colour *= 1.0 - smoothstep(0.6, 0.74, cloud) * 0.16;
         #endif
-        onWay = 0.0;
-        #ifdef WAY_ALL
+        #ifdef STONES
         // A stone wears the colour of the island its path leads to (its instance colour), only here.
-        onWay = 1.0;
-        wayHue = vColor.rgb;
         colour /= max(vColor.rgb, vec3(0.01));
-        #elif defined(WAY_FLOOR)
-        vec2 wayUv = (at - uWayBox.xy) / uWayBox.z;
-        vec4 wayAt = texture2D(uWayMap, wayUv);
-        // A clean edge at every distance: the middle of the picture's soft edge, a pixel wide.
-        float edge = max(fwidth(wayAt.a) * 0.75, 0.01);
-        float bristleWidth = fwidth(wayAt.a) * 18.0;
-        // A stroke of a brush, worked out only on and near the way: streaks of the bristles along it
-        // (at the same distance from its middle, faded out where they would be finer than a pixel), a
-        // ragged edge, a dry end where the paint holds only on the broader bristles.
-        float bristle = 0.5;
-        float rim = 0.5;
-        float bare = 0.0;
-        if (wayAt.a > 0.3) {
-          float tail = textureLod(uWayTail, wayUv, 0.0).r;
-          float fine = 1.0 - smoothstep(0.2, 0.6, bristleWidth);
-          // Across the stroke the bristles change quickly, along it slowly: long lines, light and dark,
-          // of two sizes, which wander a little as the hand did.
-          float along = dot(at, vec2(0.31, 0.23));
-          float broad = smoothstep(0.2, 0.8, noise(vec2(wayAt.a * 16.0, along * 0.35)));
-          float thin = smoothstep(0.25, 0.75, noise(vec2(wayAt.a * 44.0, along * 0.9 + 1.3)));
-          bristle = mix(0.5, broad * 0.6 + thin * 0.4, fine);
-          // A ragged edge, finer along the stroke; and the dry end, where the paint holds only on the
-          // broader bristles.
-          rim += (noise(at * 2.3) - 0.5) * 0.08 + (noise(at * 11.0) - 0.5) * 0.06 + tail * (1.0 - noise(vec2(wayAt.a * 7.0, 9.1)) * 1.1);
-          // Grooves where the paint did not take and the cloud shows through, long along the stroke.
-          float skip = noise(vec2(wayAt.a * 24.0, along * 0.5));
-          bare = fine * (1.0 - smoothstep(0.1, 0.2, skip));
-        }
-        onWay = smoothstep(rim - edge, rim + edge, wayAt.a) * (1.0 - 0.85 * bare);
-        wayHue = wayAt.rgb;
-        // The bristles, as light and dark on the paint (after its colour is brought to the floor's
-        // lightness, which would take them away).
-        wayStreak = 0.72 + 0.56 * bristle;
-        // A thread of shadow just outside the edge, where the paint stands on the cloud.
-        wayShade = 0.1 * (1.0 - onWay) * smoothstep(rim - 0.07, rim - 0.01, wayAt.a);
         #endif
         #ifndef PLAIN
         // Rings spreading from where the visitor touched.
@@ -332,14 +340,13 @@ function floorMaterial(uniforms, { way, plain = false } = {}) {
         colour = mix(colour, uLine, clamp(touched, 0.0, 1.0) * 0.8);
         #endif
         diffuseColor.rgb = colour;`)
-      // The way's warmth after the tones of the hour (grade.js), which would take it back to white.
-      .replace('#include <tonemapping_fragment>', `// The way's colour at the floor's own lightness, a little darker.
-        vec3 wayLuma = vec3(0.2126, 0.7152, 0.0722);
-        vec3 wayColour = min(vec3(1.0), wayHue * (0.9 * dot(gl_FragColor.rgb, wayLuma) / max(dot(wayHue, wayLuma), 0.01)) * wayStreak);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb * (1.0 - wayShade), wayColour, onWay * 0.92);
+      // The stone's colour after the tones of the hour (grade.js), which would take it back to white.
+      .replace('#include <tonemapping_fragment>', `#ifdef STONES
+        vec3 hueLuma = vec3(0.2126, 0.7152, 0.0722);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, min(vec3(1.0), vColor.rgb * (0.9 * dot(gl_FragColor.rgb, hueLuma) / max(dot(vColor.rgb, hueLuma), 0.01))), 0.92);
+        #endif
         #include <tonemapping_fragment>`);
-    const defines = { all: ['WAY_ALL'], floor: ['WAY_FLOOR'] }[way] ?? [];
-    if (plain) defines.push('PLAIN');
+    const defines = [...(stones ? ['STONES'] : []), ...(plain ? ['PLAIN'] : [])];
     shader.fragmentShader = `${defines.map((name) => `#define ${name}\n`).join('')}${shader.fragmentShader}`;
   };
   return material;
@@ -413,16 +420,12 @@ function createBellies(list, light) {
 }
 
 export function createGround(plan) {
-  const way = ways(plan);
   const uniforms = {
     uTime: { value: 0 },
     uLine: { value: new THREE.Color('#9cb6db') },
     uRipples: { value: Array.from({ length: RIPPLES }, () => new THREE.Vector4(0, 0, -99, 0)) },
-    uWayMap: { value: way.map },
-    uWayTail: { value: way.tail },
-    uWayBox: { value: way.box },
   };
-  const material = floorMaterial(uniforms, { way: 'floor' });
+  const material = floorMaterial(uniforms);
   const floors = plan.islands.map((island) => {
     const floor = new THREE.Mesh(createFloor(plan, island), material);
     floor.userData.island = island;
@@ -430,7 +433,7 @@ export function createGround(plan) {
   });
   const sea = createSea();
   // The stones of the paths wear the felt of the floor too.
-  const plaster = floorMaterial(uniforms, { way: 'all' });
+  const plaster = floorMaterial(uniforms, { stones: true });
   plaster.color.set('#edf2f9');
   plaster.emissive.set('#6f82a3');
   const stones = createStones(plan.paths, plaster, (path) => accentOf(plan.islands[path.to]));
@@ -448,9 +451,11 @@ export function createGround(plan) {
   });
   const all = [...plan.islands, ...plan.islets];
   const bodies = new THREE.Mesh(mergeGeometries([createBellies(all, false), ...tops]), felt);
+  // The paint of the way rides on the bodies, which are always drawn.
+  bodies.add(createWay(plan));
   const shapes = { full: bodies.geometry, light: mergeGeometries([createBellies(all, true), ...tops]) };
-  // The light way: the floor in its plain colour with its way, the sea of clouds as one soft colour.
-  const plain = { floor: floorMaterial(uniforms, { way: 'floor', plain: true }), sea: new THREE.MeshBasicMaterial({ color: '#c9dcf2' }), bodies: new THREE.MeshLambertMaterial({ color: '#f2f6fc', emissive: '#7487a8', vertexColors: true }), shape: shapes.light };
+  // The light way: the floor in its plain colour, the sea of clouds as one soft colour.
+  const plain = { floor: floorMaterial(uniforms, { plain: true }), sea: new THREE.MeshBasicMaterial({ color: '#c9dcf2' }), bodies: new THREE.MeshLambertMaterial({ color: '#f2f6fc', emissive: '#7487a8', vertexColors: true }), shape: shapes.light };
   const full = { floor: material, sea: sea.material, bodies: felt, shape: shapes.full };
   let next = 0;
   return {

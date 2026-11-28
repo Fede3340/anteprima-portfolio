@@ -155,6 +155,19 @@ button {
   box-shadow: 0 6px 18px -12px rgb(0 23 80 / 0.28);
 }
 
+/* «Tutti i lavori in una pagina» with the portal of the crossroads before it, as «Entra nel parco» has
+   the islet on the page of all the works. */
+.fast {
+  gap: 8px;
+  padding-left: 10px;
+}
+
+.fast__portale {
+  width: 36px;
+  height: 32px;
+  object-fit: contain;
+}
+
 .brand {
   position: fixed;
   z-index: 60;
@@ -247,6 +260,26 @@ body:has(.threshold:not([hidden])) :is(.brand, .hud, .hint, .guide) {
 
 .hint[hidden] {
   display: none;
+}
+
+/* The mark in the middle of the screen while the mouse is the look: a small ring of light. */
+.mirino {
+  position: fixed;
+  z-index: 45;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 23 80 / 0.35);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+html.is-aiming .mirino {
+  visibility: visible;
 }
 
 /* What one can always do, said always, small, just over the travel bar; never over the open work or

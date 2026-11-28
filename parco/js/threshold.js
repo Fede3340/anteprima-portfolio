@@ -85,6 +85,7 @@ export function createThreshold(root, { onSound, onArrive }) {
   const enter = root.querySelector('.threshold__entra');
   const avanti = root.querySelector('.threshold__avanti');
   const sound = root.querySelector('.threshold__sound');
+  const line = root.querySelector('.threshold__carica span');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   // The colour the browser gives its own bar: the sky of space over the arrival, the park's after it.
   const theme = document.querySelector('meta[name="theme-color"]');
@@ -102,6 +103,8 @@ export function createThreshold(root, { onSound, onArrive }) {
   let planets = [];
   let parkReady = false;
   let waiting = false;
+  // Come with the park already chosen (from the page of all the works): straight down, no fork.
+  let straight = false;
   const dawn = hourLight(0);
   const haze = new THREE.Color();
   const raycaster = new THREE.Raycaster();
@@ -147,6 +150,7 @@ export function createThreshold(root, { onSound, onArrive }) {
       return;
     }
     going = { from: shareOf(shown), to: 1, start: performance.now() };
+    going.seconds = (INTO_PARK * (1 - going.from)) / (1 - FORK);
   };
   const takeWorks = () => location.assign(works.href);
 
@@ -245,7 +249,7 @@ export function createThreshold(root, { onSound, onArrive }) {
   // Where on the way down the eyes are: following the page, or on their own way past the fork.
   function shareNow() {
     if (!going) return shareOf(shown);
-    const t = still.matches ? 1 : Math.min(1, (performance.now() - going.start) / (INTO_PARK * 1000));
+    const t = still.matches ? 1 : Math.min(1, (performance.now() - going.start) / ((going.seconds ?? INTO_PARK) * 1000));
     const share = going.from + (going.to - going.from) * ease(t);
     if (t >= 1) {
       if (going.to === 1) arrive();
@@ -271,7 +275,7 @@ export function createThreshold(root, { onSound, onArrive }) {
     }
     share = shareNow();
     // The two things come out of the haze on the way to the fork, and fade past it.
-    const gone = smoothstep(share, 0.28, 0.38) * (1 - smoothstep(share, ...FADE));
+    const gone = straight ? 0 : smoothstep(share, 0.28, 0.38) * (1 - smoothstep(share, ...FADE));
     for (const mesh of [decor.portal.mesh, decor.islet.mesh]) {
       fade(mesh.material, gone);
       mesh.visible = gone > 0;
@@ -344,7 +348,7 @@ export function createThreshold(root, { onSound, onArrive }) {
     name.style.opacity = String(1 - lift);
     name.style.visibility = lift < 1 ? '' : 'hidden';
     document.documentElement.classList.toggle('is-named', lift >= 1);
-    const seen = smoothstep(share, 0.45, 0.49) * (1 - smoothstep(share, 0.52, 0.56));
+    const seen = straight ? 0 : smoothstep(share, 0.45, 0.49) * (1 - smoothstep(share, 0.52, 0.56));
     root.classList.toggle('is-at-fork', scrolled > 0.98);
     const { portal, islet } = decor;
     hold(works, portal.spots[0].x, portal.spots[0].y - 0.6, portal.spots[0].z, seen);
@@ -353,6 +357,8 @@ export function createThreshold(root, { onSound, onArrive }) {
 
   function arrive() {
     root.hidden = true;
+    straight = false;
+    root.classList.remove('is-straight');
     decor.group.visible = false;
     world.camera.layers.set(0);
     const sky = world.land.sky.material.uniforms;
@@ -527,9 +533,37 @@ export function createThreshold(root, { onSound, onArrive }) {
       root.classList.remove('is-waiting');
       takePark();
     },
-    // How much of the park has come, 0 to 1: the line under «Entra nel parco» while it is waited for.
+    // How much of the park has come, 0 to 1: the line under «Entra nel parco» while it is waited for,
+    // or the line under the name when the park was chosen already.
     progress(share) {
       enter.style.setProperty('--carica', share);
+      if (straight) line.style.transform = `scaleX(${share})`;
+    },
+    // The park chosen already, on the page of all the works: the way goes down by itself as soon as
+    // the park has come, past the fork without stopping; meanwhile the line under the name grows.
+    straight() {
+      straight = true;
+      root.classList.add('is-straight');
+      takePark();
+    },
+    // To the crossroads, from the park (the name in the corner) or from an address: the page at its
+    // foot, the eyes at the fork, still, both ways open. The park, if it is there, waits under it.
+    toFork() {
+      root.hidden = false;
+      straight = false;
+      root.classList.remove('is-straight');
+      if (world) {
+        world.rig.go('arrive');
+        view.state = world.state;
+      }
+      place();
+      decor.group.visible = true;
+      root.scrollTop = room();
+      read();
+      shown = 1;
+      going = undefined;
+      theme.content = THEME.space;
+      root.focus({ preventScroll: true });
     },
     // «Indietro» from the first stop: up from where the walk begins, back to the fork.
     back() {

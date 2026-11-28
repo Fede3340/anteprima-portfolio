@@ -550,7 +550,7 @@ function bar(sections) {
       if (!entry.isIntersecting) continue;
       const index = sections.indexOf(entry.target);
       set(index);
-      if (!/^#lavoro\//.test(location.hash)) history.replaceState(history.state, '', index ? `#${entry.target.id}` : page);
+      if (!/^#lavoro\//.test(location.hash)) history.replaceState(history.state, '', index ? `${page}#${entry.target.id}` : page);
     }
   }, { rootMargin: '-45% 0px -54% 0px' });
   sections.forEach((section) => watch.observe(section));
@@ -617,7 +617,7 @@ async function start() {
       history.back();
       return chain;
     }
-    history.replaceState(null, '', `#${works[story.work].chapter}`);
+    history.replaceState(null, '', `${page}#${works[story.work].chapter}`);
     return run(undefined);
   }
 
@@ -630,7 +630,7 @@ async function start() {
     const id = WORK.exec(hash)?.[1];
     if (id) {
       if (story?.work === id) return;
-      history.pushState({ work: id }, '', hash);
+      history.pushState({ work: id }, '', `${page}${hash}`);
       const box = anchor.querySelector('.opera__cornice')?.getBoundingClientRect();
       run(id, box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: event.clientX, y: event.clientY });
       return;

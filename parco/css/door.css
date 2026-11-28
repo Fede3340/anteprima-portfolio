@@ -238,6 +238,27 @@ body:has(.threshold:not([hidden])) .travel {
   display: none;
 }
 
+/* Come with the park chosen already: the line under the name stays, growing with the park. */
+.threshold.is-straight .threshold__carica {
+  opacity: 1;
+}
+
+/* The short veil between the park and the crossroads (js/main.js, the name in the corner). */
+html::after {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  background: #f6eef0;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+html.is-veiled::after {
+  opacity: 1;
+}
+
 /* The park taken before it has come: the way waits at the fork, and the line under «Entra nel parco»
    grows with what has come of it. */
 .threshold.is-waiting .threshold__entra::after {
