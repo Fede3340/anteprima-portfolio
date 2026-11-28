@@ -481,16 +481,18 @@ function build(texts, pictures, sprites, eyes) {
     });
   };
   addEventListener('resize', () => anchors.remeasure());
-  hint.textContent = verb() === 'Clicca' && world.controls.aims() ? 'Premi Avanti, oppure clicca sulla scena e guarda col mouse' : `Premi Avanti, oppure ${verb().toLowerCase()} dove vuoi andare`;
+  hint.textContent = `Premi Avanti, oppure ${verb().toLowerCase()} dove vuoi andare`;
   // What one can always do, said always, over the bar: on a phone where to tap, on a computer how to
   // look round and walk.
   const GUIDE = {
-    free: world.controls.aims() ? 'Clicca sulla scena per guardare col mouse, oppure porta il puntatore al bordo per girare · W A S D per camminare · Maiusc per correre' : 'Clicca e trascina per guardarti intorno · W A S D per camminare · Maiusc per correre',
-    aiming: 'Muovi il mouse per guardare · Clicca per andare · Esc o Q per usare i pulsanti',
+    free: world.controls.aims() ? 'Clicca dove vuoi andare · Porta il puntatore ai bordi per girare · W A S D per camminare · Maiusc per correre · Q: modalità gioco' : 'Clicca dove vuoi andare · Clicca e trascina per guardarti intorno · W A S D per camminare · Maiusc per correre',
+    aiming: 'Modalità gioco · Muovi il mouse per guardare · Clicca per andare · Q: torna al puntatore',
     touch: 'Tocca dove vuoi andare · Trascina per guardarti intorno',
   };
   const guide = element('p', { className: 'guide', textContent: verb() === 'Tocca' ? GUIDE.touch : GUIDE.free });
   document.body.append(guide);
+  // Where the hand turns the look, said on the spot, faintly, at both edges (a mouse only).
+  if (verb() === 'Clicca' && world.controls.aims()) document.body.append(...['left', 'right'].map((side) => element('p', { className: `edge edge--${side}`, ariaHidden: 'true', textContent: 'Porta qui il puntatore per girare' })));
   // Before everything already asked for: on an island with works, the covers near; then the
   // cut-outs of the island one is on, small; then the covers if they have not come first, and the
   // rest at its size.
@@ -593,8 +595,9 @@ addEventListener('keydown', (event) => {
     }
     return;
   }
-  if ((event.key === 'q' || event.key === 'Q') && world?.controls.locked()) {
-    world.controls.unlock();
+  if ((event.key === 'q' || event.key === 'Q') && world) {
+    if (world.controls.locked()) world.controls.unlock();
+    else world.controls.lock();
     return;
   }
   if (story.work) {

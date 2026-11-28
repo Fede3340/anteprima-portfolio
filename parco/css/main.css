@@ -220,7 +220,7 @@ button {
   color: var(--light);
 }
 
-body:has(.threshold:not([hidden])) :is(.brand, .hud, .hint, .guide) {
+body:has(.threshold:not([hidden])) :is(.brand, .hud, .hint, .guide, .edge) {
   display: none;
 }
 
@@ -302,8 +302,36 @@ html.is-aiming .mirino {
   pointer-events: none;
 }
 
-body:has(.story:not([hidden])) .guide,
-body:has(.above[aria-pressed="true"]) .guide {
+/* Where the free pointer turns the look: faint words down both edges, gone in the look of a game. */
+.edge {
+  position: fixed;
+  z-index: 30;
+  top: 50%;
+  margin: 0;
+  padding: 14px 6px;
+  border-radius: 10px;
+  background: rgb(238 240 243 / 0.4);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  opacity: 0.7;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.edge--left {
+  left: 8px;
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.edge--right {
+  right: 8px;
+}
+
+.is-aiming .edge,
+body:has(.story:not([hidden])) :is(.guide, .edge),
+body:has(.above[aria-pressed="true"]) :is(.guide, .edge) {
   display: none;
 }
 
@@ -589,7 +617,7 @@ body:has(.above[aria-pressed="true"]) .guide {
 }
 
 /* Without WebGL, or on a machine too slow for the park, the list is the page. */
-:is(.no-webgl, .is-lean) :is(.park, .anchors, .hud .above, .threshold, .hint, .travel, .guide) {
+:is(.no-webgl, .is-lean) :is(.park, .anchors, .hud .above, .threshold, .hint, .travel, .guide, .edge) {
   display: none;
 }
 

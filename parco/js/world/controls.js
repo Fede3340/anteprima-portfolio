@@ -1,9 +1,9 @@
 // How the visitor moves. «Avanti» (main.js) is the one action for whoever does not want to think.
-// On a computer the look is the mouse's, as in a game: a press on the scene, click or drag, takes the pointer (pointer
-// lock) and from then on the look turns one to one with the mouse's movement, nothing more, no drift;
-// a click goes where the middle of the screen points (main.js). Esc or Q gives the pointer back for the
-// buttons; another click on the scene takes it again. Where the lock is refused, dragging with the mouse
-// held turns the look instead. On a phone the finger drags the look; a tap goes where it touches; a
+// On a computer the pointer is free at first: a click goes where it points, the hand held at the left
+// or right edge of the scene turns the look (main.js), and dragging with the mouse held turns it too.
+// The key Q takes the pointer (pointer lock) for the look of a game: the look turns one to one with the
+// mouse's movement, no drift, and a click goes where the middle of the screen points; Q or Esc gives
+// the pointer back. On a phone the finger drags the look; a tap goes where it touches; a
 // quick swipe up takes the next stop and down the one before; holding the lower part of the screen
 // walks ahead. The wheel walks along the look (world.js). Keys: W and S or the up and down arrows walk,
 // A and D step sideways, the side arrows turn, Shift held runs.
@@ -101,9 +101,6 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep,
     }
     press = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, t: event.timeStamp, moved: false, holding: false, look: DRAG[event.pointerType] ?? DRAG.mouse, mouse: event.pointerType === 'mouse' };
     surface.setPointerCapture(event.pointerId);
-    // A mouse pressed on the scene takes the pointer at once, click or drag alike: that press does not walk.
-    press.took = press.mouse && fine && !refused && allowed;
-    if (press.took) lock();
     // A finger held still in the lower part of the screen walks ahead.
     if (event.pointerType !== 'mouse' && event.clientY > innerHeight * LOWER) {
       holdTimer = setTimeout(() => {
@@ -138,7 +135,7 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep,
     else if (press.moved) {
       // A quick swipe up or down takes a stop; any other drag leaves the look where it is.
       if (!press.mouse && Math.abs(dy) > SWIPE && Math.abs(dy) > Math.abs(dx) * 1.5 && quick < SWIPE_TIME) onStep(dy < 0 ? 1 : -1);
-    } else if (quick < TAP_TIME && event.type === 'pointerup' && !press.took) {
+    } else if (quick < TAP_TIME && event.type === 'pointerup') {
       if (event.pointerType !== 'mouse' && event.timeStamp - lastTap < DOUBLE_TAP) {
         lastTap = 0;
         onJump();
@@ -159,6 +156,7 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep,
       if (!value && locked()) document.exitPointerLock();
     },
     // The pointer given back (the key Q, the travel bar's panel).
+    lock,
     unlock() {
       if (locked()) document.exitPointerLock();
     },
