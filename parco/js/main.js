@@ -484,16 +484,19 @@ function build(texts, pictures, sprites, eyes) {
   };
   addEventListener('resize', () => anchors.remeasure());
   hint.textContent = `Premi Avanti, oppure ${verb().toLowerCase()} dove vuoi andare`;
-  // What one can always do, said always, over the bar: on a phone where to tap, on a computer how to
-  // look round and walk.
-  // Between stars, what matters most: it is set in bold, to be seen at a glance.
+  // The keys, said always, in a corner: the mode on top, then one line for each thing, the key in bold.
   const GUIDE = {
-    free: world.controls.aims() ? '*Modalità clic semplice* · *Clicca* per terra per andare lì · Porta il puntatore *ai bordi* per girare · Tasti *W A S D* per camminare · *Q* passa alla *modalità gioco*' : '*Clicca* per terra per andare lì · *Clicca e trascina* per guardarti intorno · Tasti *W A S D* per camminare',
-    aiming: '*Modalità gioco* · *Muovi il mouse* per guardare · *Clicca* per andare dove guardi · Tasti *W A S D* per camminare · *Q* torna alla *modalità clic semplice*',
-    touch: '*Tocca* dove vuoi andare · *Trascina* per guardarti intorno',
+    free: world.controls.aims()
+      ? ['Modalità semplice', [['Clic', 'vai lì'], ['Bordi', 'gira'], ['W A S D', 'cammina'], ['Maiusc', 'corri'], ['Q', 'modalità gioco']]]
+      : ['Comandi', [['Clic', 'vai lì'], ['Trascina', 'gira'], ['W A S D', 'cammina'], ['Maiusc', 'corri']]],
+    aiming: ['Modalità gioco', [['Mouse', 'guarda'], ['Clic', 'vai dove guardi'], ['W A S D', 'cammina'], ['Maiusc', 'corri'], ['Q', 'modalità semplice']]],
+    touch: [undefined, [['Tocca', 'vai lì'], ['Trascina', 'gira']]],
   };
-  const guide = element('p', { className: 'guide' });
-  const tell = (text) => guide.replaceChildren(...text.split('*').map((part, index) => (index % 2 ? element('strong', { textContent: part }) : part)));
+  const guide = element('div', { className: 'guide' });
+  const tell = ([title, lines]) => guide.replaceChildren(
+    ...(title ? [element('p', { className: 'guide__title', textContent: title })] : []),
+    ...lines.map(([key, text]) => element('p', { className: 'guide__line' }, [element('strong', { textContent: key }), element('span', { textContent: text })])),
+  );
   tell(verb() === 'Tocca' ? GUIDE.touch : GUIDE.free);
   document.body.append(guide);
   // Where the hand turns the look, said on the spot at both edges, large and plain (a mouse only): an
