@@ -6,6 +6,7 @@ import { createStory } from './story.js';
 import { createThreshold } from './threshold.js';
 import { catalogue } from './works.js';
 import { createAnchors } from './world/anchors.js';
+import { EYE } from './world/camera.js';
 import { createExhibits } from './world/exhibits.js';
 import { planPark } from './world/layout.js';
 import { createLight } from './world/light.js';
@@ -163,7 +164,8 @@ function sight(stop) {
   }
   const places = plan.works.filter((spot) => spot.island === stop.island.index).map((spot) => spot.place);
   const mean = (key) => places.reduce((sum, place) => sum + place[key], 0) / places.length;
-  const look = places.length ? { x: mean('x'), y: mean('cy') - 0.6, z: mean('z') } : { x: centre.x, y: centre.y + 0.6, z: centre.z };
+  // Level, from wherever the eyes are, so that the stands stand upright on the screen.
+  const look = places.length ? { x: mean('x'), y: world.state.y + EYE, z: mean('z') } : { x: centre.x, y: centre.y + 0.6, z: centre.z };
   return { x: arrival.x, z: arrival.z, look };
 }
 // Where one is in the order of the walk: the stop one is at or going to; gone off by oneself (a click

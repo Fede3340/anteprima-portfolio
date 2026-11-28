@@ -32,23 +32,26 @@ const LAMP_GLOW = new THREE.Color('#ffb860');
 // The lamp's globe in its picture (lampione.webp): middle and half size, as shares of the picture.
 const GLOBE = [0.5, 0.884, 0.5, 0.12];
 // Every kind of thing has its colour, the same on every island (TINTS in layout.js): [names, colour of
-// the picture, how much, colour of its lower part (trunk, stem, pot), where in the picture's height
-// that part ends]. The ground and the clouds stay white; flowers, flags and kites wear the colour of
-// their island (park.js colours each copy); furniture and the sculptures of the first island a neutral
-// tone darker than the ground; the sculpture of every other island wears that island's colour.
+// the picture, how much, colour of its lower part (trunk, stem), where in the picture's height that
+// part ends, only where a level line parts them cleanly, under every ball of a crown]. The ground and
+// the clouds stay white; flowers, flags and kites wear the colour of their island (park.js colours
+// each copy); furniture and the sculptures of the first island a neutral tone darker than the ground;
+// the sculpture of every other island wears that island's colour.
 const ROLES = [
-  [/^albero-grande/, TINTS.crown, 0.8, TINTS.trunk, 0.38],
+  [/^albero-grande/, TINTS.crown, 0.8, TINTS.trunk, 0.31],
   [/^albero-medio/, TINTS.crown, 0.8, TINTS.trunk, 0.42],
   [/^albero-piccolo/, TINTS.crown, 0.8, TINTS.trunk, 0.5],
-  [/^albero-frutti/, TINTS.crown, 0.8, TINTS.trunk, 0.47],
-  [/^(albero-doppio|boschetto)/, TINTS.forest, 0.82, TINTS.trunk, 0.5],
+  [/^albero-frutti/, TINTS.crown, 0.8, TINTS.trunk, 0.33],
+  [/^albero-doppio/, TINTS.forest, 0.82, TINTS.trunk, 0.45],
+  // The little wood stands on a cloud: under its crowns, plaster.
+  [/^boschetto/, TINTS.forest, 0.82, '#f4f2f8', 0.5],
   [/^tronco/, TINTS.trunk, 0.75],
   [/^siepe/, TINTS.hedge, 0.82],
   [/^cespugli/, TINTS.bush, 0.78],
   [/^(ciuffo|erba|ninfea)/, TINTS.grass, 0.8],
-  [/^(canne|tifa)/, TINTS.reedHead, 0.78, TINTS.stem, 0.62],
+  [/^(canne|tifa)/, TINTS.stem, 0.78],
   [/^fiore/, '#ffffff', 0.8, TINTS.stem, 0.52],
-  [/^aiuola/, '#ffffff', 0.7, TINTS.stone, 0.45],
+  [/^aiuola/, '#ffffff', 0.45],
   [/^(bandiera|aquilone)/, '#ffffff', 0.75],
   [/^sasso/, TINTS.stone, 0.4],
   [/^(panchina|altalena-sedile|gradini|pontile|scivolo|cassette|cassetta-posta)/, TINTS.furniture, 0.3],

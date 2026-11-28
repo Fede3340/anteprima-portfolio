@@ -35,7 +35,6 @@ export const TINTS = {
   bush: '#93ad88',
   grass: '#a0b88c',
   stem: '#8ea47c',
-  reedHead: '#b1916f',
   trunk: '#a98a74',
   stone: '#b8b2ac',
   furniture: '#9ba0c8',

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 import { element, logo } from '../media.js';
 import { instances } from './instances.js';
+import { EYE } from './camera.js';
 import { heightAt } from './land.js';
 import { FRAME } from './layout.js';
 import { fadeIn, loadTexture } from './textures.js';
@@ -31,7 +32,9 @@ const KINDS = {
   rollup: { width: 1.4, height: 1.4 / 0.747, bottom: 0.1, image: 'page' },
 };
 const KIND_OF = { marchi: 'frame', app: 'phone', manifesti: 'rollup' };
-for (const kind of Object.values(KINDS)) kind.middle = kind.bottom + kind.height / 2;
+// middle: of the picture; plate: where the plate hangs from, under the picture or, for an upright
+// stand, under its foot.
+for (const kind of Object.values(KINDS)) Object.assign(kind, { middle: kind.bottom + kind.height / 2, plate: (kind.image === 'page' ? 0 : kind.bottom - BORDER) - 0.05 });
 
 // The stand of each kind round a picture of its size, its front towards +z: the stand in the colour of
 // the frame, the back of the picture a tone darker, and the picture.
@@ -109,6 +112,8 @@ export function createExhibits({ plan, works, renderer, anchors, rig, camera }) 
   const object = new THREE.Group();
   let here;
   let light = false;
+  // How far, in pixels, the picture has slid up before an upright stand.
+  let shift = 0;
   const tanHalf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 
   const items = plan.works.map((spot, index) => {
@@ -126,7 +131,7 @@ export function createExhibits({ plan, works, renderer, anchors, rig, camera }) 
     // A plate, as under a picture in a museum: the title, and the logo once the island is near.
     const plate = element('div', { className: 'work-label' }, [element('strong', { textContent: work.title })]);
     const item = { spot, work, kind, slot: kind.spots.indexOf(spot), screen, label: plate, base: yaw, yaw, height: 0, texture: undefined, close: false, plate: false, distance: Infinity };
-    const under = new THREE.Vector3(p.x, y + kind.bottom - BORDER - 0.05, p.z);
+    const under = new THREE.Vector3(p.x, y + kind.plate, p.z);
     anchors.add(plate, under, {
       place: 'below',
       visible: () => item.plate && rig.mode === 'walk',
@@ -162,7 +167,7 @@ export function createExhibits({ plan, works, renderer, anchors, rig, camera }) 
     item.kind.set.set(item.slot, item.spot.matrix);
     item.screen.matrix.multiplyMatrices(item.spot.matrix, item.kind.screenMatrix);
     item.screen.matrixWorldNeedsUpdate = true;
-    item.under.y = y + item.height + item.kind.bottom - BORDER - 0.05;
+    item.under.y = y + item.height + item.kind.plate;
   }
   items.forEach(place);
 
@@ -276,7 +281,8 @@ export function createExhibits({ plan, works, renderer, anchors, rig, camera }) 
         // The work turns to the eyes when they are near, and back to the path when they go.
         const aim = item.close ? Math.atan2(camera.position.x - x, camera.position.z - z) : item.base;
         const turn = Math.atan2(Math.sin(aim - item.yaw), Math.cos(aim - item.yaw));
-        const rise = (item.close ? LIFT : 0) - item.height;
+        // A picture on a stand lifts a little; a roll-up keeps its foot on the ground.
+        const rise = (item.close && item.kind.image === 'cover' ? LIFT : 0) - item.height;
         if (Math.abs(turn) < 0.0005 && Math.abs(rise) < 0.0005) return;
         const k = 1 - Math.exp(-dt / 0.35);
         item.yaw += turn * k;
@@ -290,6 +296,13 @@ export function createExhibits({ plan, works, renderer, anchors, rig, camera }) 
         nearest.plate = r.left >= 0 && r.top >= 0 && r.left + r.width <= innerWidth && r.top + r.height <= innerHeight;
       }
       state.nearest = nearest?.spot;
+      // Before a phone or a roll-up, standing, the picture slides up until the stand's middle is at the
+      // middle of the screen: the lens moves, not the look, so that its sides stay upright.
+      const upright = nearest?.kind.image === 'page' && slow && rig.mode === 'walk' ? nearest : undefined;
+      const want = upright ? ((camera.position.y - upright.spot.place.y - (upright.kind.bottom + upright.kind.height + 0.1) / 2) / upright.distance / tanHalf()) * (innerHeight / 2) : 0;
+      shift += (want - shift) * (1 - Math.exp(-dt / 0.35));
+      if (Math.abs(shift) > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, shift, innerWidth, innerHeight);
+      else if (camera.view?.enabled) camera.clearViewOffset();
     },
     targets: [...drawn, ...items.map((item) => item.screen)],
     // The work a hit on one of the targets belongs to.
@@ -308,16 +321,17 @@ export function createExhibits({ plan, works, renderer, anchors, rig, camera }) 
       return { ...spot.place, fx: Math.sin(item.yaw), fz: Math.cos(item.yaw) };
     },
     // A stop of the guided visit before a work: square in front of it (as it stands, never behind),
-    // far enough for a frame or a screen to take at most 45% of the screen's height and 86% of its
-    // width; a phone or a roll-up, upright, whole within 62% of the height, stand and foot included, from
-    // far enough that it is not seen from above.
+    // the look level, so that its sides stand upright on the screen. A frame or a screen takes at
+    // most 45% of the screen's height and 86% of its width; a phone or a roll-up, brought to the middle
+    // of the screen (update), is seen whole with its plate within 80% of the screen's height.
     view(spot) {
-      const { x, z, fx, fz, cy } = spot.place;
+      const { x, z, fx, fz } = spot.place;
       const { kind } = items.find((each) => each.spot === spot);
       const fit = (size, share, aspect = 1) => (size + BORDER * 2) / (2 * share * tanHalf() * aspect);
-      const tall = kind.image === 'page';
-      const away = Math.max(2.6, tall ? fit(kind.bottom + kind.height + 0.1, 0.62) : fit(kind.height, 0.45), fit(kind.width, 0.86, camera.aspect));
-      return { x: x + fx * away, z: z + fz * away, look: { x, y: cy + LIFT, z } };
+      const whole = ((kind.bottom + kind.height + 0.1) / 2 + 0.45) / (0.8 * tanHalf());
+      const away = Math.max(2.6, kind.image === 'page' ? whole : fit(kind.height, 0.45), fit(kind.width, 0.86, camera.aspect));
+      const at = { x: x + fx * away, z: z + fz * away };
+      return { ...at, look: { x, y: heightAt(plan, at.x, at.z) + EYE, z } };
     },
   };
 }

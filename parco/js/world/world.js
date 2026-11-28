@@ -34,7 +34,7 @@ const SOFT = 1;
 const SINK = 0.035;
 const LANDING = 1.5;
 // The light on the ground: a strong sky with a pale blue bounce from below and a gentle sun.
-// The sharpness of the drawing follows the machine. It starts at the screen's own density, up to 1.5
+// The sharpness of the drawing follows the machine. It starts at the screen's own density, up to 2
 // and up to about 2.6 million pixels drawn (a large screen of high density starts a step lower), and
 // never goes under one pixel of the page: a coarse picture is worse than fewer things in it. The
 // time of a frame, 50 ms at most, is averaged over about ten frames, so that a screen dropping every
@@ -44,7 +44,7 @@ const LANDING = 1.5;
 // screen's full pace (under 18 ms: the time between frames cannot be shorter than the screen's own,
 // 16.7 ms at 60 Hz); a step found too slow is tried again once, twenty seconds later, and after a
 // second failure no more.
-const STEPS = [1.5, 1.25, 1];
+const STEPS = [2, 1.5, 1.25, 1];
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
 const PIXELS = 2.6e6;
 const SLOW = 22;
