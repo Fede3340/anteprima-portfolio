@@ -5,6 +5,8 @@
 .threshold {
   position: fixed;
   z-index: 50;
+  /* Up and down is the page's own scroll; a drag sideways is the page's, to take a way at the fork. */
+  touch-action: pan-y;
   inset: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -23,9 +25,9 @@
   display: none;
 }
 
-/* Until the park is drawn, the same dawn in a gradient, so that the first frame is not a jump. */
+/* Until the park is drawn, the same sky of space in a gradient, so that the first frame is not a jump. */
 .threshold:not(.is-ready) {
-  background: linear-gradient(#5b74c8, #9aa9e6 55%, #f3c3b4);
+  background: linear-gradient(#232c6e 15%, #6a70bf 60%, #d9a7b5);
 }
 
 .threshold__scena {
@@ -36,9 +38,9 @@
   pointer-events: none;
 }
 
-/* The way down: four screens of page under the one shown. */
+/* The way down to the fork: two screens and a half of page under the one shown. */
 .threshold__strada {
-  height: 400%;
+  height: 250%;
 }
 
 /* The name: the flat sign in its light version, the name in spaced capitals under it, and who made
@@ -123,7 +125,8 @@ body:has(.threshold:not([hidden])) .travel {
   font-weight: 400;
   letter-spacing: 0.01em;
   line-height: 1.2;
-  white-space: nowrap;
+  max-width: 46vw;
+  text-align: center;
   text-decoration: none;
   text-shadow: 0 0 8px rgb(255 244 236 / 0.8), 0 0 22px rgb(255 244 236 / 0.6);
   cursor: pointer;
@@ -232,4 +235,9 @@ body:has(.threshold:not([hidden])) .travel {
   .threshold__onda {
     animation: none;
   }
+}
+
+/* At the fork the choice is the two ways themselves: «Avanti» steps aside. */
+.threshold.is-at-fork .threshold__avanti {
+  display: none;
 }

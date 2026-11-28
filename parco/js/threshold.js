@@ -2,24 +2,30 @@
 // and scrolls as any page does; where it is scrolled to is the way down of the eyes (descend, in
 // js/world/camera.js), followed with a short ease. Almost nothing is on the screen: the sky and the
 // sun; two large clouds passing close on the way down; at the fork two things only, the portal of all
-// the works on one page and an islet of the park in miniature. Until the fork is passed
-// the park is not drawn; then it comes out of the haze, little by little, to where the walk begins.
-// At the bottom the visit begins; «Indietro» from its first stop climbs back to the fork.
+// the works on one page and an islet of the park in miniature. The page ends at the fork: from there
+// either way is taken the same way, by touching it (the thing or its words), by dragging sideways
+// towards it, or with the side arrows and Enter. Taking the park, the eyes go on down by themselves:
+// the park, not drawn until then, comes out of the haze, little by little, to where the walk begins.
+// «Indietro» from its first stop climbs back to the fork.
 import * as THREE from 'three';
 import { descend } from './world/camera.js';
 import { SPACE } from './world/sky.js';
 import { createSprite } from './world/sprites.js';
 
-// Where the fork is, in shares of the page scrolled; there the eyes slow down.
+// Where the fork is, in shares of the way down: the end of the page.
 const FORK = 0.5;
-const SLOW = 0.55;
+// The way from the fork to where the walk begins, once the park is taken (seconds).
+const INTO_PARK = 2.4;
+// A drag sideways that takes a way (pixels).
+const DRAG = 50;
 // How quickly the eyes follow the page (per second): within about a tenth of a second.
 const EASE = 22;
 // The two things of the fork, seen from the eyes there: metres ahead, to the right and down to their
-// foot. On a wide screen side by side at the same height; on a tall one the portal above the islet.
+// foot: side by side at the same height, the portal on the left, a little further on a tall screen
+// so that both stay whole.
 const SPOTS = {
   wide: { portal: [16, -4.4, 4.6], islet: [16, 4, 4.6] },
-  tall: { portal: [21, 0, 1.2], islet: [17, 0, 10.5] },
+  tall: { portal: [25, -3.5, 7], islet: [25, 3.7, 7] },
 };
 const PORTAL_HEIGHT = 6;
 // The islet: the park in miniature (img/sprites/isola-parco), a cloud with three trees, a pond and a
@@ -38,8 +44,10 @@ const CLOUDS = [[0.24, -13, 4, 13], [0.34, 15, 8, 11]];
 // Past the fork the two things fade and the park comes out of the haze.
 const FADE = [0.6, 0.7];
 const PARK = 0.56;
-// The page scrolled for a share of the way down: slower round the fork.
-const shareOf = (scrolled) => scrolled + (SLOW * Math.sin(2 * Math.PI * scrolled)) / (2 * Math.PI);
+// The page scrolled for a share of the way down: softly to a stop at the fork.
+const shareOf = (scrolled) => FORK * (1 - (1 - scrolled) ** 2);
+const THEME = { space: '#232c6e', park: '#95c8ee' };
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const { smoothstep } = THREE.MathUtils;
 
 // The cut-outs of the arrival turned wholly to the eyes, up and down too (those of the park turn only
@@ -73,17 +81,20 @@ export function createThreshold(root, { onSound, onArrive }) {
   const avanti = root.querySelector('.threshold__avanti');
   const sound = root.querySelector('.threshold__sound');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // The colour the browser gives its own bar: the sky of space over the arrival, the park's after it.
+  const theme = document.querySelector('meta[name="theme-color"]');
   const heard = () => sound.getAttribute('aria-checked') === 'true';
 
   let world;
   let decor;
   let sun;
   let planets = [];
-  // The share of the page scrolled, and of the way down shown; the arrival waits for the eyes to come
-  // up a little after «Indietro» before it can happen again.
+  // The share of the page scrolled, and of the page shown (it follows); past the fork the way the eyes
+  // go by themselves into the park, or back up from it: { from, to, start } in shares of the way.
   let scrolled = 0;
   let shown = 0;
-  let armed = true;
+  let going;
+  let swipe;
   let soundOn = false;
   let warmed = 0;
   let prepared = false;
@@ -104,9 +115,14 @@ export function createThreshold(root, { onSound, onArrive }) {
     if (world && !root.hidden) place();
   });
 
-  // «Avanti», the sun and «Entra nel parco» scroll the page softly to a share; a gesture takes it back.
+  // «Avanti» and the sun scroll the page softly down to the fork; a gesture takes it back.
   const scrollTo = (share) => root.scrollTo({ top: share * room(), behavior: still.matches ? 'instant' : 'smooth' });
-  const step = () => scrollTo(scrolled < FORK - 0.01 ? FORK : 1);
+  const atFork = () => !going && scrolled > 0.98;
+  // The two ways of the fork. The park: on down by itself. All the works: their page.
+  const takePark = () => {
+    if (!going) going = { from: shareOf(shown), to: 1, start: performance.now() };
+  };
+  const takeWorks = () => location.assign(works.href);
 
   // Sound may start only inside a tap or a key: the first one starts it, if it is wanted.
   const wake = () => {
@@ -172,8 +188,20 @@ export function createThreshold(root, { onSound, onArrive }) {
   // past it the haze of the hour (light.js) opens from nothing to its own reach, and the planets
   // come in with it. Without motion the way down is three stops, sky, fork, park, the change hidden by
   // a short fade.
-  const stopOf = () => (scrolled < 0.3 ? 0 : scrolled < 0.999 ? FORK : 1);
+  const stopOf = () => (scrolled < 0.5 ? 0 : 1);
   let fading = false;
+  // Where on the way down the eyes are: following the page, or on their own way past the fork.
+  function shareNow() {
+    if (!going) return shareOf(shown);
+    const t = still.matches ? 1 : Math.min(1, (performance.now() - going.start) / (INTO_PARK * 1000));
+    const share = going.from + (going.to - going.from) * ease(t);
+    if (t >= 1) {
+      if (going.to === 1) arrive();
+      going = undefined;
+    }
+    return share;
+  }
+  let share = 0;
   function update(dt) {
     if (still.matches) {
       if (stopOf() !== shown && !fading) {
@@ -189,7 +217,7 @@ export function createThreshold(root, { onSound, onArrive }) {
       shown += (scrolled - shown) * (1 - Math.exp(-dt * EASE));
       if (Math.abs(scrolled - shown) < 0.0005) shown = scrolled;
     }
-    const share = shareOf(shown);
+    share = shareNow();
     world.rig.descent = share;
     // While the name is read and nothing moves, the park as it will come out of the haze is drawn
     // unseen a few times, once a second and a half: what it has made since it was ready (the near
@@ -232,19 +260,20 @@ export function createThreshold(root, { onSound, onArrive }) {
     sky.uCut.value = smoothstep(share, 0.4, PARK);
     sky.uEdge.value = -(world.camera.position.y - SEA.y) / SEA.reach;
     fog.color.lerp(SPACE.low, space);
-    if (shown < 0.95) armed = true;
-    if (armed && shown >= 0.999) arrive();
+    // Under the scene, where the browser's own bar has been, the page shows the colour of the haze, the
+    // colour of the sky low down: no band shows while the bar comes and goes.
+    document.documentElement.style.backgroundColor = `#${fog.color.getHexString()}`;
   }
 
   // After the eyes have moved: the name rising away, and the words under the two things of the fork.
   function frame() {
-    const share = shareOf(shown);
     const lift = smoothstep(share, 0, 0.1);
     name.style.transform = `translateY(${-lift * 18}vh)`;
     name.style.opacity = String(1 - lift);
     name.style.visibility = lift < 1 ? '' : 'hidden';
     document.documentElement.classList.toggle('is-named', lift >= 1);
-    const seen = smoothstep(share, 0.45, 0.49) * (1 - smoothstep(share, 0.56, FADE[0]));
+    const seen = smoothstep(share, 0.45, 0.49) * (1 - smoothstep(share, 0.52, 0.56));
+    root.classList.toggle('is-at-fork', atFork());
     const { portal, islet } = decor;
     hold(works, portal.spots[0].x, portal.spots[0].y - 0.6, portal.spots[0].z, seen);
     hold(enter, islet.spots[0].x, islet.spots[0].y - 0.6, islet.spots[0].z, seen);
@@ -259,6 +288,8 @@ export function createThreshold(root, { onSound, onArrive }) {
     sky.uCut.value = 1;
     sky.uEdge.value = -0.07;
     document.documentElement.classList.remove('is-named');
+    document.documentElement.style.backgroundColor = '';
+    theme.content = THEME.park;
     world.rig.go('walk');
     onArrive();
   }
@@ -276,7 +307,7 @@ export function createThreshold(root, { onSound, onArrive }) {
     }
   }
   const nearSun = (x, y) => {
-    const spot = sun && scrolled < FORK && sunOnScreen();
+    const spot = sun && scrolled < 0.98 && sunOnScreen();
     return spot && Math.hypot(spot.x - x, spot.y - y) < 56 ? spot : undefined;
   };
   root.addEventListener('click', (event) => {
@@ -285,29 +316,48 @@ export function createThreshold(root, { onSound, onArrive }) {
     const spot = nearSun(event.clientX, event.clientY);
     if (spot) {
       wave(spot.x, spot.y);
-      scrollTo(FORK);
-    } else if (!works.inert && world.hit(event.clientX, event.clientY, [decor.portal.mesh])) works.click();
-    else if (!enter.inert && world.hit(event.clientX, event.clientY, [decor.islet.mesh])) scrollTo(1);
+      scrollTo(1);
+    } else if (!works.inert && world.hit(event.clientX, event.clientY, [decor.portal.mesh])) takeWorks();
+    else if (!enter.inert && world.hit(event.clientX, event.clientY, [decor.islet.mesh])) takePark();
   });
+  // At the fork, a drag sideways takes the way it goes towards: left the portal, right the park.
+  root.addEventListener('pointerdown', (event) => {
+    swipe = atFork() && event.isPrimary ? { x: event.clientX, y: event.clientY } : undefined;
+  }, { passive: true });
+  root.addEventListener('pointerup', (event) => {
+    if (!swipe || !event.isPrimary) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    swipe = undefined;
+    if (Math.abs(dx) < DRAG || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    wake();
+    if (dx < 0) takeWorks();
+    else takePark();
+  }, { passive: true });
   root.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'mouse') root.classList.toggle('is-over', Boolean(nearSun(event.clientX, event.clientY)));
   }, { passive: true });
 
-  // Space is «Avanti» (with Shift, back up); the arrows and the page keys scroll the page by themselves.
-  // On a button or a link Space is its own click; a key the park has taken (the step back from its
-  // first stop) is not taken twice.
+  // Space is «Avanti» down to the fork (with Shift, back up); the up and down arrows and the page keys
+  // scroll the page by themselves. At the fork the side arrows go to one way or the other, and Enter
+  // takes it. On a button or a link Space and Enter are its own click; a key the park has taken (the
+  // step back from its first stop) is not taken twice.
   addEventListener('keydown', (event) => {
     if (root.hidden || event.defaultPrevented) return;
     wake();
+    if (atFork() && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault();
+      (event.key === 'ArrowLeft' ? works : enter).focus();
+      return;
+    }
     if (event.key !== ' ' || event.target.closest?.('a, button')) return;
     event.preventDefault();
     if (event.repeat) return;
-    if (event.shiftKey) scrollTo(scrolled > FORK + 0.01 ? FORK : 0);
-    else step();
+    scrollTo(event.shiftKey ? 0 : 1);
   });
 
-  avanti.addEventListener('click', step);
-  enter.addEventListener('click', () => scrollTo(1));
+  avanti.addEventListener('click', () => scrollTo(1));
+  enter.addEventListener('click', takePark);
   sound.addEventListener('click', () => {
     sound.setAttribute('aria-checked', String(!heard()));
     if (soundOn !== heard()) {
@@ -318,14 +368,15 @@ export function createThreshold(root, { onSound, onArrive }) {
 
   return {
     // The things of the arrival, made from the pictures of the park, out of the haze and on a layer of
-    // their own; resolves when they are drawn.
+    // their own.
     prepare(park, pictures) {
       world = park;
       const make = (entry, count = 1) => createSprite(entry, count, { renderer: world.renderer, fog: false });
       decor = { portal: make(pictures.portal), islet: make(pictures.islet), clouds: make(pictures.cloud, CLOUDS.length), group: new THREE.Group() };
       const sprites = [decor.portal, decor.islet, decor.clouds];
+      // On the arrival's own layer, and on the first one too, where a touch looks for them.
       for (const { mesh } of sprites) {
-        mesh.layers.set(1);
+        mesh.layers.enable(1);
         decor.group.add(mesh);
       }
       // The islet keeps the colours of its picture: of the tones of the hour (js/world/grade.js) only
@@ -359,7 +410,12 @@ export function createThreshold(root, { onSound, onArrive }) {
           if (!root.hidden) frame();
         },
       });
-      return Promise.all(sprites.map((sprite) => sprite.use('small')));
+      // The light pictures first, the sharper ones after them: none of them is seen before the way
+      // down has begun, so the arrival does not wait for them.
+      for (const sprite of sprites) {
+        sprite.use('light');
+        sprite.use('small');
+      }
     },
     // The park is ready: high in the sky, the page may be scrolled.
     ready() {
@@ -382,9 +438,9 @@ export function createThreshold(root, { onSound, onArrive }) {
       root.scrollTop = room();
       read();
       shown = 1;
-      armed = false;
+      going = { from: 1, to: FORK, start: performance.now() };
+      theme.content = THEME.space;
       root.focus({ preventScroll: true });
-      scrollTo(FORK);
     },
   };
 }
