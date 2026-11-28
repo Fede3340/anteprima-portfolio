@@ -80,13 +80,6 @@
   letter-spacing: 0.3em;
 }
 
-.threshold__by {
-  font-family: var(--font-text);
-  font-size: max(1rem, 0.55em);
-  font-weight: 400;
-  letter-spacing: 0.04em;
-}
-
 .brand__mark {
   width: auto;
   height: 1.5em;
@@ -143,6 +136,43 @@ body:has(.threshold:not([hidden])) .travel {
 .threshold__targa:hover::after,
 .threshold__targa:focus-visible::after {
   width: 100%;
+}
+
+/* Over the foot, at the very start: what to do, with an arrow that nods; gone once the eyes have moved. */
+.threshold__scorri {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 68px);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+  visibility: visible;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  translate: -50% 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+
+.threshold__scorri span {
+  font-size: 1.5rem;
+  line-height: 1;
+  animation: scorri 1.6s ease-in-out infinite;
+}
+
+.is-named .threshold__scorri {
+  opacity: 0;
+}
+
+@keyframes scorri {
+  50% { translate: 0 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .threshold__scorri span { animation: none; }
 }
 
 /* At the foot: «Avanti» and the sound, small and quiet. */

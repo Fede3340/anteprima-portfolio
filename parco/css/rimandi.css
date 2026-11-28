@@ -145,11 +145,50 @@
   }
 }
 
+/* The two of us, each with the name over the ways to write: one beside the other where there is room,
+   one under the other on a phone. The card that holds them is wider than the others. */
+.persone {
+  --t: 40px;
+  display: grid;
+  gap: 14px 20px;
+}
+
+.card:has(.persone) {
+  max-width: min(600px, calc(100vw - 32px));
+}
+
+.persona__nome {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+@media (min-width: 561px) {
+  .persone {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On a phone the card of the park stays short, clear of the bar: smaller tiles, closer. */
+@media (max-width: 560px) {
+  .card .persone {
+    --t: 34px;
+    row-gap: 8px;
+  }
+
+  .card .contatto {
+    gap: 8px;
+    padding: 6px 4px 4px;
+    font-size: 1rem;
+  }
+}
+
 /* The ways to write: each by its sign on a tile of plaster, standing on its shadow like the
    sculptures, and its name under it. */
 .contatti,
 .card ul.contatti {
-  --t: 44px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 8px;
@@ -170,6 +209,7 @@
   letter-spacing: 0;
   text-align: center;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .contatto:hover,
@@ -241,22 +281,32 @@
   }
 }
 
-/* Large, in the page: four tiles in a row, two by two on a phone. */
+/* Large, in the page: the names in display size over their tiles, two by two. */
 .contatti--grandi {
   --t: 64px;
+  row-gap: 32px;
+  width: min(100%, 900px);
+}
+
+.contatti--grandi .persona__nome {
+  margin-bottom: 12px;
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 2rem);
+  text-align: center;
+}
+
+.contatti--grandi .contatti {
   gap: 18px 12px;
-  width: min(100%, 760px);
 }
 
 .contatti--grandi .contatto {
   gap: 14px;
-  font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
 }
 
-@media (min-width: 560px) {
+@media (min-width: 561px) {
   .contatti--grandi {
     --t: 72px;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 48px;
   }
 }
 

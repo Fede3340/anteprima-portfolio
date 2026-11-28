@@ -64,7 +64,7 @@ async function start(root) {
   here.setAttribute('aria-haspopup', 'dialog');
   const goTo = element('span', { className: 'travel__go-to' });
   const forward = element('button', { type: 'button', className: 'travel__go' }, [element('strong', { textContent: 'Avanti' }), goTo]);
-  forward.setAttribute('aria-keyshortcuts', 'Space');
+  forward.setAttribute('aria-keyshortcuts', 'Enter');
   forward.addEventListener('click', () => main.advance());
   const apri = element('button', { type: 'button', className: 'travel__open', textContent: 'Apri', hidden: true });
   apri.addEventListener('click', () => main.front() && main.open(main.front().id));

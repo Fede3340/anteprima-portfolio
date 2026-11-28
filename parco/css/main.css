@@ -295,8 +295,8 @@ html.is-aiming .mirino {
   border-radius: 10px;
   background: rgb(238 240 243 / 0.88);
   color: var(--ink);
-  font-size: 1rem;
-  line-height: 1.35;
+  font-size: 1.0625rem;
+  line-height: 1.45;
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
@@ -306,7 +306,7 @@ html.is-aiming .mirino {
   font-weight: 700;
 }
 
-/* Where the free pointer turns the look: at both edges an arrow and «Gira», large enough to be seen at
+/* Where the free pointer turns the look: at both edges an arrow and what to do, large enough to be seen at
    once, lit while the hand is there; gone in the look of a game. */
 .edge {
   position: fixed;
@@ -314,15 +314,16 @@ html.is-aiming .mirino {
   top: 50%;
   display: grid;
   justify-items: center;
-  gap: 2px;
-  width: 84px;
+  gap: 6px;
+  width: 132px;
   margin: 0;
-  padding: 18px 0 20px;
-  background: rgb(238 240 243 / 0.82);
+  padding: 18px 10px 20px;
+  background: rgb(238 240 243 / 0.9);
   color: var(--ink);
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   transform: translateY(-50%);
   transition: background-color 0.2s, color 0.2s;
   pointer-events: none;

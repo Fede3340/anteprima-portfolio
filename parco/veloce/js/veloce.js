@@ -26,7 +26,7 @@ const MOODS = {
   manifesti: { hour: 2, accent: '#c7a8e2' },
   google: { hour: 2, accent: '#f39a5a' },
   contatti: { hour: 2.4, accent: '#f5d4a8' },
-  // «Che cosa faccio» stands on the island of the arrival in the park; here it comes after the works,
+  // «Che cosa facciamo» stands on the island of the arrival in the park; here it comes after the works,
   // so it keeps the accent of the arrival and the hour of the islands round it.
   servizi: { hour: 2, accent: '#ffa86a' },
 };
@@ -344,7 +344,7 @@ function build(data, texts) {
   // Contacts: one word, large, and the ways to write.
   sections.push(island('contatti', 'Contatti', [element('div', { className: 'scrivimi' }, [
     element('h3', { className: 'scrivimi__titolo', textContent: texts.contact.title }),
-    contacts(texts.contact.links, { className: 'contatti--grandi' }),
+    contacts(texts.contact.people, { className: 'contatti--grandi' }),
   ])], {}, sections.length));
 
   $('.pianta').append(...sections);

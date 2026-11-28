@@ -1,5 +1,5 @@
 // The written things of the park: the name of each island floating over it when seen from elsewhere,
-// and the cards of Chi sono, Che cosa faccio, Campagne and Contatti over their sculptures. From above, the
+// and the cards of Chi siamo, Che cosa facciamo, Campagne and Contatti over their sculptures. From above, the
 // names become the way to the islands.
 import * as THREE from 'three';
 import { element } from '../media.js';
@@ -21,7 +21,7 @@ function card(zone, texts, works, { plan, onZone, onWork }) {
     go.addEventListener('click', () => onWork(texts.google.work));
     return [title, element('ul', { className: 'card__facts' }, texts.google.facts.map((fact) => element('li', { textContent: fact }))), go];
   }
-  return [title, contacts(texts.contact.links)];
+  return [title, contacts(texts.contact.people)];
 }
 
 export function createSigns({ plan, texts, works, anchors, rig, state, camera, onZone, onWork }) {

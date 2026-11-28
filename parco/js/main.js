@@ -273,7 +273,7 @@ async function fly(up, zone) {
   await world.rig.go(up ? 'above' : 'walk', reducedMotion.matches ? 0 : FLIGHT);
   flying = false;
 }
-// The button lets go of the focus once pressed, so that Space is «Avanti» again, not this button.
+// The button lets go of the focus once pressed, so that the keys are the park's again, not this button's.
 above.addEventListener('click', () => {
   above.blur();
   fly(world?.rig.mode !== 'above');
@@ -488,8 +488,8 @@ function build(texts, pictures, sprites, eyes) {
   // look round and walk.
   // Between stars, what matters most: it is set in bold, to be seen at a glance.
   const GUIDE = {
-    free: world.controls.aims() ? '*Clicca* dove vuoi andare · Porta il puntatore *ai bordi* per girare · *W A S D* per camminare · *Maiusc* per correre · *Q* modalità gioco' : '*Clicca* dove vuoi andare · *Clicca e trascina* per guardarti intorno · *W A S D* per camminare · *Maiusc* per correre',
-    aiming: 'Modalità gioco · *Muovi il mouse* per guardare · *Clicca* per andare · *Q* torna al puntatore',
+    free: world.controls.aims() ? '*Modalità clic semplice* · *Clicca* per terra per andare lì · Porta il puntatore *ai bordi* per girare · Tasti *W A S D* per camminare · *Q* passa alla *modalità gioco*' : '*Clicca* per terra per andare lì · *Clicca e trascina* per guardarti intorno · Tasti *W A S D* per camminare',
+    aiming: '*Modalità gioco* · *Muovi il mouse* per guardare · *Clicca* per andare dove guardi · Tasti *W A S D* per camminare · *Q* torna alla *modalità clic semplice*',
     touch: '*Tocca* dove vuoi andare · *Trascina* per guardarti intorno',
   };
   const guide = element('p', { className: 'guide' });
@@ -497,8 +497,8 @@ function build(texts, pictures, sprites, eyes) {
   tell(verb() === 'Tocca' ? GUIDE.touch : GUIDE.free);
   document.body.append(guide);
   // Where the hand turns the look, said on the spot at both edges, large and plain (a mouse only): an
-  // arrow and «Gira», lit while the hand is there.
-  const edges = verb() === 'Clicca' && world.controls.aims() ? ['left', 'right'].map((side) => element('p', { className: `edge edge--${side}`, ariaHidden: 'true' }, [element('span', { className: 'edge__arrow', textContent: side === 'left' ? '‹' : '›' }), element('span', { textContent: 'Gira' })])) : [];
+  // arrow and what to do, lit while the hand is there.
+  const edges = verb() === 'Clicca' && world.controls.aims() ? ['left', 'right'].map((side) => element('p', { className: `edge edge--${side}`, ariaHidden: 'true' }, [element('span', { className: 'edge__arrow', textContent: side === 'left' ? '‹' : '›' }), element('span', { textContent: 'Porta qui il puntatore per girare' })])) : [];
   document.body.append(...edges);
   // Before everything already asked for: on an island with works, the covers near; then the
   // cut-outs of the island one is on, small; then the covers if they have not come first, and the
@@ -617,7 +617,13 @@ addEventListener('keydown', (event) => {
     return;
   }
   if (event.target.closest?.('input, .list') || world.rig.mode !== 'walk') return;
-  // The walking keys work with a button of the bar still in focus; Space and Enter press that button.
+  // Space only jumps on the spot, whatever has the focus: pressed by mistake it takes nobody anywhere.
+  if (event.key === ' ') {
+    event.preventDefault();
+    world.jump();
+    return;
+  }
+  // The walking keys work with a button of the bar still in focus; Enter presses that button.
   if (world.controls.key(event, true)) {
     event.preventDefault();
     world.stop();
@@ -626,12 +632,16 @@ addEventListener('keydown', (event) => {
   }
   else if (event.target.closest?.('a, button')) return;
   else if (event.key === 'Enter' && front()) open(front().id);
-  else if (event.key === ' ' || event.key === 'Enter') {
+  else if (event.key === 'Enter') {
     event.preventDefault();
     advance();
   }
 });
-addEventListener('keyup', (event) => world?.controls.key(event, false));
+addEventListener('keyup', (event) => {
+  // A button in focus would be pressed by Space as the key comes up: in the park it is not.
+  if (event.key === ' ' && world?.rig.mode === 'walk' && !story.work && !event.target.closest?.('input, .list')) event.preventDefault();
+  world?.controls.key(event, false);
+});
 
 // The name in the corner: back to the start of the site, the crossroads, not across the islands; a
 // short veil hides the change (none without motion).

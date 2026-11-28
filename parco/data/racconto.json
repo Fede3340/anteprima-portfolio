@@ -2,11 +2,11 @@
   "opening": [],
   "lines": [],
   "who": {
-    "title": "Chi sono",
-    "text": "Sono Federico Mascia, designer a Cagliari. Disegno e costruisco siti, negozi online, programmi e app."
+    "title": "Chi siamo",
+    "text": "Athena siamo Federico Mascia, designer a Cagliari, e Valerio Locci, sviluppatore. Disegniamo e costruiamo siti, negozi online, programmi e app."
   },
   "services": {
-    "title": "Che cosa faccio",
+    "title": "Che cosa facciamo",
     "items": [
       {
         "title": "Siti",
@@ -46,23 +46,49 @@
     ]
   },
   "contact": {
-    "title": "Scrivimi",
-    "links": [
+    "title": "Scrivici",
+    "people": [
       {
-        "label": "LinkedIn",
-        "href": "https://www.linkedin.com/in/federicomascia"
+        "name": "Federico Mascia",
+        "links": [
+          {
+            "label": "LinkedIn",
+            "href": "https://www.linkedin.com/in/federicomascia"
+          },
+          {
+            "label": "Instagram",
+            "href": "https://www.instagram.com/federico__mascia"
+          },
+          {
+            "label": "350 143 7633",
+            "href": "tel:+393501437633"
+          },
+          {
+            "label": "WhatsApp",
+            "href": "https://wa.me/393501437633"
+          }
+        ]
       },
       {
-        "label": "Instagram",
-        "href": "https://www.instagram.com/federico__mascia"
-      },
-      {
-        "label": "350 143 7633",
-        "href": "tel:+393501437633"
-      },
-      {
-        "label": "WhatsApp",
-        "href": "https://wa.me/393501437633"
+        "name": "Valerio Locci",
+        "links": [
+          {
+            "label": "LinkedIn",
+            "href": "https://www.linkedin.com/in/valeriolocci"
+          },
+          {
+            "label": "GitHub",
+            "href": "https://github.com/Valee8"
+          },
+          {
+            "label": "349 682 4809",
+            "href": "tel:+393496824809"
+          },
+          {
+            "label": "Email",
+            "href": "mailto:oirelav95@gmail.com"
+          }
+        ]
       }
     ]
   }
