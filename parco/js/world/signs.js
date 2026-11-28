@@ -4,26 +4,24 @@
 import * as THREE from 'three';
 import { element } from '../media.js';
 import { MOODS } from './layout.js';
+import { contacts, ways } from '../rimandi.js';
 
 const NAME_NEAR = 120;
 const CARD_NEAR = 11;
 
-function card(zone, texts, works, { onZone, onWork }) {
+function card(zone, texts, works, { plan, onZone, onWork }) {
   const title = element('h2', { textContent: texts[zone.card].title ?? zone.title });
   if (zone.card === 'who') return [title, element('p', { textContent: texts.who.text })];
   if (zone.card === 'services') {
-    return [title, element('ul', {}, texts.services.items.map((item) => {
-      const go = element('button', { className: 'card__go', type: 'button', textContent: item.title });
-      go.addEventListener('click', () => onZone(item.stage));
-      return element('li', {}, [go, ...(item.line ? [element('p', { textContent: item.line })] : [])]);
-    }))];
+    const line = texts.services.items.find((item) => item.stage === 'google')?.line;
+    return [title, ways(plan.zones.filter((each) => each.works.length).map((each) => ({ title: each.title, stage: each.id, accent: MOODS[each.island.id].accent, line: each.id === 'google' ? line : undefined })), { go: onZone, light: true })];
   }
   if (zone.card === 'google') {
     const go = element('button', { className: 'card__go', type: 'button', textContent: works[texts.google.work].title });
     go.addEventListener('click', () => onWork(texts.google.work));
     return [title, element('ul', { className: 'card__facts' }, texts.google.facts.map((fact) => element('li', { textContent: fact }))), go];
   }
-  return [title, element('p', { className: 'card__links' }, texts.contact.links.map(({ label, href }) => element('a', { className: 'card__go', href, target: '_blank', rel: 'noopener', textContent: label })))];
+  return [title, contacts(texts.contact.links)];
 }
 
 export function createSigns({ plan, texts, works, anchors, rig, state, camera, onZone, onWork }) {
@@ -48,7 +46,7 @@ export function createSigns({ plan, texts, works, anchors, rig, state, camera, o
   for (const zone of plan.zones.filter((each) => each.card)) {
     // Held over the sculpture of the place, in sight while one stands on its island near it.
     const over = new THREE.Vector3(zone.mark.x, zone.mark.y + 3.6, zone.mark.z);
-    anchors.add(element('div', { className: 'card' }, card(zone, texts, works, { onZone, onWork })), over, {
+    anchors.add(element('div', { className: 'card' }, card(zone, texts, works, { plan, onZone, onWork })), over, {
       visible: () => rig.mode === 'walk' && state.island === zone.island && away(over) < CARD_NEAR,
     });
   }

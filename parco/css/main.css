@@ -207,7 +207,7 @@ button {
   color: var(--light);
 }
 
-body:has(.threshold:not([hidden])) :is(.brand, .hud, .hint) {
+body:has(.threshold:not([hidden])) :is(.brand, .hud, .hint, .guide) {
   display: none;
 }
 
@@ -229,7 +229,7 @@ body:has(.threshold:not([hidden])) :is(.brand, .hud, .hint) {
   position: fixed;
   z-index: 40;
   left: 50%;
-  bottom: calc(var(--bottom) + 92px);
+  bottom: calc(var(--bottom) + 122px);
   width: max-content;
   max-width: calc(100vw - 32px);
   min-height: 52px;
@@ -247,6 +247,38 @@ body:has(.threshold:not([hidden])) :is(.brand, .hud, .hint) {
 
 .hint[hidden] {
   display: none;
+}
+
+/* What one can always do, said always, small, just over the travel bar; never over the open work or
+   seen from above. */
+.guide {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(var(--bottom) + 72px);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 5px 12px 6px;
+  border-radius: 10px;
+  background: rgb(238 240 243 / 0.88);
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+body:has(.story:not([hidden])) .guide,
+body:has(.above[aria-pressed="true"]) .guide {
+  display: none;
+}
+
+/* On a phone the guide may take two lines: the words at the start stand over it. */
+@media (max-width: 560px) {
+  .hint {
+    bottom: calc(var(--bottom) + 140px);
+  }
 }
 
 .hint.is-gone {
@@ -422,16 +454,6 @@ body:has(.threshold:not([hidden])) :is(.brand, .hud, .hint) {
   cursor: pointer;
 }
 
-.card__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.card__links .card__go {
-  margin-top: 0;
-}
-
 /* On a phone the ways of «Che cosa faccio» stand side by side, so that the card keeps clear of the
    buttons at the top and the bar at the foot. */
 @media (max-width: 560px) {
@@ -534,7 +556,7 @@ body:has(.threshold:not([hidden])) :is(.brand, .hud, .hint) {
 }
 
 /* Without WebGL, or on a machine too slow for the park, the list is the page. */
-:is(.no-webgl, .is-lean) :is(.park, .anchors, .hud .above, .threshold, .hint, .travel) {
+:is(.no-webgl, .is-lean) :is(.park, .anchors, .hud .above, .threshold, .hint, .travel, .guide) {
   display: none;
 }
 

@@ -1,10 +1,10 @@
 // How the visitor moves, with nothing to learn and nothing to switch on. «Avanti» (main.js) is the
 // one action for whoever does not want to think; everything else is there at any moment. The mouse
 // resting or moving moves nothing. Dragging (mouse held or finger) turns the look, and it stays where
-// it was left. A click or a tap does the obvious thing where it points (main.js). The wheel takes one
-// stop for each gesture, a quick swipe up the next stop and down the one before. On a phone holding the
-// lower part of the screen walks ahead. Keys, for whoever plays: W and S or the up and down arrows walk,
-// A and D or the side arrows turn.
+// it was left. A click or a tap does the obvious thing where it points (main.js). The wheel walks along
+// the look, as far as it is turned (world.js); a quick swipe up takes the next stop and down the one
+// before. On a phone holding the lower part of the screen walks ahead. Keys, for whoever plays: W and S
+// or the up and down arrows walk, A and D or the side arrows turn, Shift held runs.
 const LOOK = { mouse: 0.0035, touch: 0.00225 };
 // Turning with the keys: up to 90 degrees a second within a third of a second, stopped at once.
 const TURN = Math.PI / 2;
@@ -17,15 +17,13 @@ const LOWER = 0.55;
 // A swipe that takes a stop: mostly up or down, this long (pixels), this quick (ms).
 const SWIPE = 50;
 const SWIPE_TIME = 600;
-// A new gesture of the wheel: the first event after this pause (ms), or the other way.
-const GESTURE = 250;
 const FORWARD = new Set(['ArrowUp', 'w', 'W']);
 const BACK = new Set(['ArrowDown', 's', 'S']);
 const LEFT = new Set(['ArrowLeft', 'a', 'A']);
 const RIGHT = new Set(['ArrowRight', 'd', 'D']);
 
-export function createControls(surface, { onLook, onTap, onJump, onHold, onStep }) {
-  const keys = { walk: 0, turn: 0 };
+export function createControls(surface, { onLook, onTap, onJump, onHold, onStep, onWheel }) {
+  const keys = { walk: 0, turn: 0, run: false };
   // How long the turn key has been held.
   let turning = 0;
   // Where the mouse rests over the park itself (not over a button, the bar or a panel), if it does.
@@ -33,8 +31,6 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep 
   let press;
   let holdTimer;
   let lastTap = 0;
-  let way = 0;
-  let scrollTime = -Infinity;
 
   document.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'mouse') mouse = event.target === surface ? { x: event.clientX, y: event.clientY } : undefined;
@@ -42,14 +38,11 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep 
   document.documentElement.addEventListener('pointerleave', () => { mouse = undefined; });
   addEventListener('blur', () => { mouse = undefined; });
 
+  // The wheel in pixels: a line is about 40, a page the screen's height.
   surface.addEventListener('wheel', (event) => {
     event.preventDefault();
-    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-    if (!delta) return;
-    const fresh = event.timeStamp - scrollTime > GESTURE || Math.sign(delta) !== way;
-    scrollTime = event.timeStamp;
-    way = Math.sign(delta);
-    if (fresh) onStep(way);
+    const scale = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? innerHeight : 1;
+    if (event.deltaY) onWheel(event.deltaY * scale);
   }, { passive: false });
 
   surface.addEventListener('pointerdown', (event) => {
@@ -105,6 +98,8 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep 
     unlock() {},
     // Keys that walk and turn; true when the key was one of them.
     key(event, down) {
+      // Shift only changes the pace: it is not a key that walks.
+      keys.run = event.shiftKey || (event.key === 'Shift' && down);
       const set = (name, value) => {
         keys[name] = down ? value : keys[name] === value ? 0 : keys[name];
         return true;
@@ -119,13 +114,14 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep 
     held(dt) {
       turning = keys.turn ? turning + dt : 0;
       const rise = Math.min(1, turning / TURN_RISE);
-      return { walk: keys.walk, turn: keys.turn * TURN * rise * rise * (3 - 2 * rise) * dt };
+      return { walk: keys.walk, run: keys.run, turn: keys.turn * TURN * rise * rise * (3 - 2 * rise) * dt };
     },
     // Where the mouse rests over the park, for the label that says what a click does there.
     pointer: () => mouse,
     stop() {
       keys.walk = 0;
       keys.turn = 0;
+      keys.run = false;
       if (press?.holding) onHold(false);
       press = undefined;
     },

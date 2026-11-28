@@ -10,6 +10,16 @@ import { islandOf, mouth } from './layout.js';
 const WALK = 2.8;
 const HURRY = 4.2;
 const ACCEL = 36;
+// With the keys: 4.8 m/s (an island crossed in about six seconds), and with Shift held a run at 9.6,
+// reached softly in about 0.7 s.
+const STRIDE = 4.8;
+const RUN = 9.6;
+const RUN_ACCEL = 14;
+// The wheel: each pixel of it adds 0.05 m/s along the look (a notch of 100 pixels, about 1.25 m),
+// up to 8 m/s, and the push fades in about a quarter of a second.
+const GLIDE = 0.05;
+const GLIDE_MAX = 8;
+const GLIDE_FADE = 0.25;
 // The look's rest walking: just below level.
 const LEVEL = -0.05;
 // A walk to a point takes a moment that grows with the way, never more than 2.2 s even from island to
@@ -52,8 +62,9 @@ const QUICK = 18;
 
 export const LIGHT = { sky: '#ffffff', ground: '#b9cde6', skyIntensity: 2.2, sun: '#ffffff', sunIntensity: 1.1, sunDirection: [-0.45, 0.75, 0.5] };
 
-export function createWorld(canvas, { plan, reducedMotion }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// The renderer and the eyes may come from the arrival (js/main.js), which draws the sky before the park
+// exists: the park then goes on with the same ones, without a cut.
+export function createWorld(canvas, { plan, reducedMotion, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000) }) {
   const fits = (ratio) => ratio <= Math.min(devicePixelRatio, Math.sqrt(PIXELS / (innerWidth * innerHeight)));
   const found = STEPS.findIndex(fits);
   const top = found < 0 ? STEPS.length - 1 : found;
@@ -61,7 +72,6 @@ export function createWorld(canvas, { plan, reducedMotion }) {
   renderer.setPixelRatio(STEPS[top]);
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(HAZE, 60, 460);
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
   const rig = createRig(camera, plan);
 
   const sky = new THREE.HemisphereLight(LIGHT.sky, LIGHT.ground, LIGHT.skyIntensity);
@@ -82,7 +92,7 @@ export function createWorld(canvas, { plan, reducedMotion }) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   // Where the visitor is: on an island, or at t metres along a path. Heading and pitch of the look.
-  const state = { island: plan.landing, path: undefined, t: 0, x: 0, y: 0, z: 0, heading: 0, pitch: -0.1, speed: 0, walked: 0, hop: 0, rise: 0, hold: false, route: [], near: [], still: !reducedMotion.matches };
+  const state = { island: plan.landing, path: undefined, t: 0, x: 0, y: 0, z: 0, heading: 0, pitch: -0.1, speed: 0, glide: 0, walked: 0, hop: 0, rise: 0, hold: false, route: [], near: [], still: !reducedMotion.matches };
   const parts = [];
   let running = false;
   let paused = false;
@@ -138,6 +148,13 @@ export function createWorld(canvas, { plan, reducedMotion }) {
     onTap: (x, y, kind) => listeners.tap?.(x, y, kind),
     onJump: jump,
     onStep: (way) => listeners.step?.(way),
+    // The wheel down walks forward along the look, up walks back; a walk to a point gives way.
+    onWheel(pixels) {
+      if (rig.mode !== 'walk') return;
+      if (state.route.length) stop();
+      state.glide = Math.max(-GLIDE_MAX, Math.min(GLIDE_MAX, state.glide + pixels * GLIDE));
+      listeners.wander?.();
+    },
   });
 
   function resize() {
@@ -305,15 +322,20 @@ export function createWorld(canvas, { plan, reducedMotion }) {
     let want = 0;
     let rate = ACCEL;
     if (state.hold) want = HURRY;
-    else if (keys.walk) want = keys.walk * WALK;
-    else if (step) {
+    else if (keys.walk) {
+      want = keys.walk * (keys.run ? RUN : STRIDE);
+      if (keys.run || Math.abs(state.speed) > STRIDE) rate = RUN_ACCEL;
+    } else if (step) {
       // Up to the route's pace softly, and braking over its last stretch so as to stop on its end.
       want = state.pace;
       rate = Math.max(ACCEL, state.pace / RISE);
       want = Math.min(want, Math.sqrt(2 * state.brake * remaining()) + 0.2);
     }
     state.speed = ramp(state.speed, want, rate, dt);
-    const metres = state.speed * dt;
+    // The wheel's push, on top of the walk, fading.
+    const { glide } = state;
+    state.glide = Math.abs(glide) < 0.05 ? 0 : glide * Math.exp(-dt / GLIDE_FADE);
+    const metres = (state.speed + glide) * dt;
     if (!metres) return;
     state.walked += Math.abs(metres);
 
@@ -529,7 +551,7 @@ export function createWorld(canvas, { plan, reducedMotion }) {
       this.goTo(island, island.arrival.x, island.arrival.z);
     },
     stop,
-    moving: () => Math.abs(state.speed) > 0.05 || state.route.length > 0,
+    moving: () => Math.abs(state.speed) > 0.05 || state.glide !== 0 || state.route.length > 0,
     here: () => state.island ?? plan.islands[state.t > state.path.length / 2 ? state.path.to : state.path.from],
     // The first of the given objects under a point of the screen.
     hit(x, y, objects) {

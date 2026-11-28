@@ -7,9 +7,14 @@
 // towards it, or with the side arrows and Enter. Taking the park, the eyes go on down by themselves:
 // the park, not drawn until then, comes out of the haze, little by little, to where the walk begins.
 // «Indietro» from its first stop climbs back to the fork.
+// The arrival starts before the park exists (start): it draws its own sky of dawn and its few things
+// with the renderer and the eyes the park will take over (attach), without a cut, while the park
+// arrives during the way down. Taking the park before it is ready, the way waits at the fork, and the
+// line under «Entra nel parco» says how much of it has come.
 import * as THREE from 'three';
 import { descend } from './world/camera.js';
-import { SPACE } from './world/sky.js';
+import { hourLight } from './world/hours.js';
+import { SPACE, createSkyMaterial } from './world/sky.js';
 import { createSprite } from './world/sprites.js';
 
 // Where the fork is, in shares of the way down: the end of the page.
@@ -85,10 +90,22 @@ export function createThreshold(root, { onSound, onArrive }) {
   const theme = document.querySelector('meta[name="theme-color"]');
   const heard = () => sound.getAttribute('aria-checked') === 'true';
 
+  // view: the renderer, the eyes and where the walk begins, from the start; world: the park, once it is
+  // attached; until then the arrival has a scene and a sky of its own.
+  let view;
   let world;
+  let scene;
+  let skyOf;
   let decor;
+  let sprites;
   let sun;
   let planets = [];
+  let parkReady = false;
+  let waiting = false;
+  const dawn = hourLight(0);
+  const haze = new THREE.Color();
+  const raycaster = new THREE.Raycaster();
+  raycaster.layers.enableAll();
   // The share of the page scrolled, and of the page shown (it follows); past the fork the way the eyes
   // go by themselves into the park, or back up from it: { from, to, start } in shares of the way.
   let scrolled = 0;
@@ -112,7 +129,10 @@ export function createThreshold(root, { onSound, onArrive }) {
   root.addEventListener('scroll', read, { passive: true });
   addEventListener('resize', () => {
     read();
-    if (world && !root.hidden) place();
+    if (!view || root.hidden) return;
+    // Until the park is attached the arrival keeps its own renderer and eyes to the window.
+    if (!world) fit();
+    place();
   });
 
   // «Avanti» and the sun scroll the page softly down to the fork; a gesture takes it back.
@@ -120,7 +140,13 @@ export function createThreshold(root, { onSound, onArrive }) {
   const atFork = () => !going && scrolled > 0.98;
   // The two ways of the fork. The park: on down by itself. All the works: their page.
   const takePark = () => {
-    if (!going) going = { from: shareOf(shown), to: 1, start: performance.now() };
+    if (going) return;
+    if (!parkReady) {
+      waiting = true;
+      root.classList.add('is-waiting');
+      return;
+    }
+    going = { from: shareOf(shown), to: 1, start: performance.now() };
   };
   const takeWorks = () => location.assign(works.href);
 
@@ -133,7 +159,7 @@ export function createThreshold(root, { onSound, onArrive }) {
 
   // A point seen from the eyes at a share of the way down: metres ahead, to the right, and down.
   function from(share, [ahead, right, below], out) {
-    const { state } = world;
+    const { state } = view;
     descend(state, share, out, look);
     return out.set(out.x + Math.cos(state.heading) * ahead - Math.sin(state.heading) * right, out.y - below, out.z + Math.sin(state.heading) * ahead + Math.cos(state.heading) * right);
   }
@@ -153,7 +179,7 @@ export function createThreshold(root, { onSound, onArrive }) {
 
   // A word held under a point of the sky, kept on the screen; seen only within its stretch of the way.
   function hold(node, x, y, z, seen) {
-    point.set(x, y, z).project(world.camera);
+    point.set(x, y, z).project(view.camera);
     const width = node.offsetWidth / 2 + 16;
     const left = Math.min(innerWidth - width, Math.max(width, ((point.x + 1) / 2) * innerWidth));
     const top = Math.min(innerHeight - 120, ((1 - point.y) / 2) * innerHeight);
@@ -166,9 +192,35 @@ export function createThreshold(root, { onSound, onArrive }) {
 
   // The sun of the sky on the screen, if it is in front.
   const sunOnScreen = () => {
-    point.copy(sun.value).multiplyScalar(500).add(world.camera.position).project(world.camera);
+    point.copy(sun.value).multiplyScalar(500).add(view.camera.position).project(view.camera);
     return point.z < 1 ? { x: ((point.x + 1) / 2) * innerWidth, y: ((1 - point.y) / 2) * innerHeight } : undefined;
   };
+
+  // The first of the given things under a point of the screen.
+  function hit(x, y, objects) {
+    raycaster.setFromCamera(point.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1, 0), view.camera);
+    return raycaster.intersectObjects(objects, false)[0];
+  }
+
+  // The eyes and the renderer to the window, as the park's rig does (camera.js, fit).
+  function fit() {
+    const { camera, renderer } = view;
+    camera.aspect = innerWidth / innerHeight;
+    camera.fov = camera.aspect < 1 ? 72 : 55;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight, false);
+  }
+
+  // The sky of dawn at the first island, as the light of the park gives it there (light.js): the same
+  // colours and the same sun, so that nothing changes when the park takes it over.
+  function dawnSky(uniforms) {
+    for (const [key, name] of [['uTop', 'top'], ['uQuarter', 'quarter'], ['uHalf', 'half'], ['uHorizon', 'horizon'], ['uGlow', 'glow'], ['uDisc', 'disc'], ['uBand', 'band']]) uniforms[key].value.copy(dawn[name]);
+    uniforms.uBandAmount.value = dawn.bandAmount;
+    uniforms.uStars.value = dawn.stars;
+    const a = view.state.heading + THREE.MathUtils.degToRad(dawn.sun[0]);
+    const e = THREE.MathUtils.degToRad(dawn.sun[1]);
+    uniforms.uSun.value.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
+  }
 
   // The park drawn once into a target nobody sees, from a little above where the walk begins; the
   // eyes are put back by the rig before the frame is drawn.
@@ -218,6 +270,29 @@ export function createThreshold(root, { onSound, onArrive }) {
       if (Math.abs(scrolled - shown) < 0.0005) shown = scrolled;
     }
     share = shareNow();
+    // The two things come out of the haze on the way to the fork, and fade past it.
+    const gone = smoothstep(share, 0.28, 0.38) * (1 - smoothstep(share, ...FADE));
+    for (const mesh of [decor.portal.mesh, decor.islet.mesh]) {
+      fade(mesh.material, gone);
+      mesh.visible = gone > 0;
+    }
+    // Space up high, the dawn of the park lower down; the horizon (and the glow's soft end under it)
+    // only as the park comes out of the haze.
+    const space = 1 - smoothstep(share, ...SPACE_SPAN);
+    skyOf.uSpace.value = space;
+    // The light of the sun is round in space; before the park comes it already fades softly under the
+    // far edge of the sea, where the haze's colour (space low down, while space still shows) meets it.
+    skyOf.uCut.value = smoothstep(share, 0.4, PARK);
+    skyOf.uEdge.value = -(view.camera.position.y - SEA.y) / SEA.reach;
+    if (world) park(share, space);
+    else haze.copy(dawn.horizon).lerp(SPACE.low, space);
+    // Under the scene, where the browser's own bar has been, the page shows the colour of the haze, the
+    // colour of the sky low down: no band shows while the bar comes and goes.
+    document.documentElement.style.backgroundColor = `#${haze.getHexString()}`;
+  }
+
+  // The park's part of a frame of the arrival, once it is attached.
+  function park(share, space) {
     world.rig.descent = share;
     // While the name is read and nothing moves, the park as it will come out of the haze is drawn
     // unseen a few times, once a second and a half: what it has made since it was ready (the near
@@ -233,36 +308,33 @@ export function createThreshold(root, { onSound, onArrive }) {
       prepared = true;
       world.renderer.compileAsync(world.scene, world.camera).catch((error) => console.warn(error));
     }
-    const park = smoothstep(share, PARK, 1);
-    world.camera.layers.mask = park > 0 ? 3 : 2;
+    const near = smoothstep(share, PARK, 1);
+    world.camera.layers.mask = near > 0 ? 3 : 2;
     const { fog } = world.scene;
-    fog.near *= park;
-    fog.far = Math.max(1, fog.far * park * park);
+    fog.near *= near;
+    fog.far = Math.max(1, fog.far * near * near);
     // The planets are drawn on the arrival's layer too, unseen until the park comes: they arrive late,
     // and so their programs are made up here and not in the frame where they first show.
     for (const planet of planets) {
       planet.layers.enable(1);
-      fade(planet.material, park);
+      fade(planet.material, near);
     }
-    // The two things come out of the haze on the way to the fork, and fade past it.
-    const gone = smoothstep(share, 0.28, 0.38) * (1 - smoothstep(share, ...FADE));
-    for (const mesh of [decor.portal.mesh, decor.islet.mesh]) {
-      fade(mesh.material, gone);
-      mesh.visible = gone > 0;
-    }
-    // Space up high, the dawn of the park lower down; the horizon (and the glow's soft end under it)
-    // only as the park comes out of the haze.
-    const sky = world.land.sky.material.uniforms;
-    const space = 1 - smoothstep(share, ...SPACE_SPAN);
-    sky.uSpace.value = space;
-    // The light of the sun is round in space; before the park comes it already fades softly under the
-    // far edge of the sea, where the haze's colour (space low down, while space still shows) meets it.
-    sky.uCut.value = smoothstep(share, 0.4, PARK);
-    sky.uEdge.value = -(world.camera.position.y - SEA.y) / SEA.reach;
     fog.color.lerp(SPACE.low, space);
-    // Under the scene, where the browser's own bar has been, the page shows the colour of the haze, the
-    // colour of the sky low down: no band shows while the bar comes and goes.
-    document.documentElement.style.backgroundColor = `#${fog.color.getHexString()}`;
+    haze.copy(fog.color);
+  }
+
+  // A frame of the arrival before the park is attached: its own eyes down the way, its own sky.
+  let last = 0;
+  function alone(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now;
+    update(dt);
+    descend(view.state, share, view.camera.position, look);
+    view.camera.lookAt(look);
+    view.camera.updateMatrixWorld();
+    for (const sprite of sprites) faceWholly(sprite, view.camera);
+    frame();
+    view.renderer.render(scene, view.camera);
   }
 
   // After the eyes have moved: the name rising away, and the words under the two things of the fork.
@@ -273,7 +345,7 @@ export function createThreshold(root, { onSound, onArrive }) {
     name.style.visibility = lift < 1 ? '' : 'hidden';
     document.documentElement.classList.toggle('is-named', lift >= 1);
     const seen = smoothstep(share, 0.45, 0.49) * (1 - smoothstep(share, 0.52, 0.56));
-    root.classList.toggle('is-at-fork', atFork());
+    root.classList.toggle('is-at-fork', scrolled > 0.98);
     const { portal, islet } = decor;
     hold(works, portal.spots[0].x, portal.spots[0].y - 0.6, portal.spots[0].z, seen);
     hold(enter, islet.spots[0].x, islet.spots[0].y - 0.6, islet.spots[0].z, seen);
@@ -312,13 +384,13 @@ export function createThreshold(root, { onSound, onArrive }) {
   };
   root.addEventListener('click', (event) => {
     wake();
-    if (!world || event.target.closest('a, button')) return;
+    if (!view || event.target.closest('a, button')) return;
     const spot = nearSun(event.clientX, event.clientY);
     if (spot) {
       wave(spot.x, spot.y);
       scrollTo(1);
-    } else if (!works.inert && world.hit(event.clientX, event.clientY, [decor.portal.mesh])) takeWorks();
-    else if (!enter.inert && world.hit(event.clientX, event.clientY, [decor.islet.mesh])) takePark();
+    } else if (!works.inert && hit(event.clientX, event.clientY, [decor.portal.mesh])) takeWorks();
+    else if (!enter.inert && hit(event.clientX, event.clientY, [decor.islet.mesh])) takePark();
   });
   // At the fork, a drag sideways takes the way it goes towards: left the portal, right the park.
   root.addEventListener('pointerdown', (event) => {
@@ -367,18 +439,25 @@ export function createThreshold(root, { onSound, onArrive }) {
   });
 
   return {
-    // The things of the arrival, made from the pictures of the park, out of the haze and on a layer of
-    // their own.
-    prepare(park, pictures) {
-      world = park;
-      const make = (entry, count = 1) => createSprite(entry, count, { renderer: world.renderer, fog: false });
+    // The arrival starts, before the park exists: high in the sky, with its own sky of dawn and its
+    // things made from the pictures of the park; the page may be scrolled.
+    start(given, pictures) {
+      view = given;
+      scene = new THREE.Scene();
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), createSkyMaterial());
+      skyOf = dome.material.uniforms;
+      dawnSky(skyOf);
+      sun = skyOf.uSun;
+      scene.add(dome);
+      const make = (entry, count = 1) => createSprite(entry, count, { renderer: view.renderer, fog: false });
       decor = { portal: make(pictures.portal), islet: make(pictures.islet), clouds: make(pictures.cloud, CLOUDS.length), group: new THREE.Group() };
-      const sprites = [decor.portal, decor.islet, decor.clouds];
+      sprites = [decor.portal, decor.islet, decor.clouds];
       // On the arrival's own layer, and on the first one too, where a touch looks for them.
       for (const { mesh } of sprites) {
         mesh.layers.enable(1);
         decor.group.add(mesh);
       }
+      scene.add(decor.group);
       // The islet keeps the colours of its picture: of the tones of the hour (js/world/grade.js) only
       // the reading of a cut-out's picture, back to its own colour, is kept.
       const material = decor.islet.mesh.material;
@@ -391,11 +470,30 @@ export function createThreshold(root, { onSound, onArrive }) {
       };
       material.customProgramCacheKey = () => 'cut-own-colours';
       material.needsUpdate = true;
+      fit();
+      place();
+      // The light pictures now; the sharper ones once the park is there (attach), after what it needs.
+      for (const sprite of sprites) sprite.use('light');
+      read();
+      last = performance.now();
+      view.renderer.setAnimationLoop(alone);
+      root.classList.add('is-ready');
+      root.focus({ preventScroll: true });
+    },
+    // The park is made: it takes over the drawing, with the same renderer and eyes, its sky in place of
+    // the arrival's one, the things of the arrival moved into it.
+    attach(park) {
+      world = park;
+      // Where the walk begins, now from the park itself (the arrival had it from the shape of the park
+      // alone, the floor's height aside): the eyes and the things of the arrival move with it, together,
+      // so that nothing moves on the screen.
+      view.state = world.state;
+      place();
       // The sky, and the lights, so that the light of the park is the same before and after the fork
       // (a change of lights would prepare every program of the park again, in one long frame).
       for (const thing of [world.land.sky, world.sky, world.sun]) thing.layers.enable(1);
-      sun = world.land.sky.material.uniforms.uSun;
-      place();
+      skyOf = world.land.sky.material.uniforms;
+      sun = skyOf.uSun;
       world.add({
         object: decor.group,
         update(dt, time, state, camera) {
@@ -410,24 +508,28 @@ export function createThreshold(root, { onSound, onArrive }) {
           if (!root.hidden) frame();
         },
       });
-      // The light pictures first, the sharper ones after them: none of them is seen before the way
-      // down has begun, so the arrival does not wait for them.
-      for (const sprite of sprites) {
-        sprite.use('light');
-        sprite.use('small');
-      }
-    },
-    // The park is ready: high in the sky, the page may be scrolled.
-    ready() {
+      for (const sprite of sprites) sprite.use('small');
       world.rig.go('arrive');
+      world.rig.descent = share;
+      view.renderer.setAnimationLoop(null);
       world.start();
       // The light way, if this machine takes it, is in place now: its programs are prepared too, here,
       // and not in the frame where the park first comes out of the haze.
       world.camera.layers.mask = 3;
       world.renderer.compile(world.scene, world.camera);
-      read();
-      root.classList.add('is-ready');
-      root.focus({ preventScroll: true });
+    },
+    // The park has its first pictures: it may be entered; if it was taken already, the way goes on.
+    parkReady() {
+      parkReady = true;
+      enter.style.setProperty('--carica', 1);
+      if (!waiting) return;
+      waiting = false;
+      root.classList.remove('is-waiting');
+      takePark();
+    },
+    // How much of the park has come, 0 to 1: the line under «Entra nel parco» while it is waited for.
+    progress(share) {
+      enter.style.setProperty('--carica', share);
     },
     // «Indietro» from the first stop: up from where the walk begins, back to the fork.
     back() {

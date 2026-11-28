@@ -237,3 +237,9 @@ body:has(.threshold:not([hidden])) .travel {
 .threshold.is-at-fork .threshold__avanti {
   display: none;
 }
+
+/* The park taken before it has come: the way waits at the fork, and the line under «Entra nel parco»
+   grows with what has come of it. */
+.threshold.is-waiting .threshold__entra::after {
+  width: calc(var(--carica, 0) * 100%);
+}

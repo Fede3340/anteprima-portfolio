@@ -220,8 +220,8 @@ export function createLight({ plan, sky, sun, fog, park, renderer }) {
   };
   let lean = 0;
   // The air veils what is far more than world.js does, so that the other islands stand back, paler.
-  const near = fog.near * 0.1;
-  const far = fog.far * 0.5;
+  const near = fog.near * 0.4;
+  const far = fog.far * 0.9;
 
   return {
     update(dt, time, state, camera) {
@@ -271,14 +271,19 @@ export function createLight({ plan, sky, sun, fog, park, renderer }) {
       direction(now.sun[0], now.sun[1], u.uSun.value);
       direction(now.shape[0], now.shape[1], sun.position).multiplyScalar(100);
       sky.intensity = SKY * now.light;
-      // The floor makes up for half the light the hour takes away.
-      pools.uFloorLight.value = 0.9 / (0.5 + 0.5 * now.light);
+      // The floor makes up for half the light the hour takes away; under a high sun it takes less of
+      // it, so that it does not blind and the shape of the cloud shows; at dawn, dusk and night it
+      // stays the light cloud it was.
+      pools.uFloorLight.value = THREE.MathUtils.lerp(0.9, 0.72, THREE.MathUtils.smoothstep(now.sun[1], 15, 45)) / (0.5 + 0.5 * now.light);
       sun.intensity = SUN * now.light;
 
       fog.color.copy(now.horizon);
-      fog.near = near * now.haze;
+      // Seen from high above (the view of all the islands, the way down from the sky) the air is
+      // as thin as the distance asks: every island in sight.
+      const aloft = 1 + 5 * THREE.MathUtils.smoothstep(camera.position.y - state.y, 15, 80);
+      fog.near = near * now.haze * aloft;
       // On the light way the haze comes nearer: less is seen far off, the near things stay sharp.
-      fog.far = far * now.haze * (sea.material.uniforms ? 1 : 0.7);
+      fog.far = far * now.haze * (sea.material.uniforms ? 1 : 0.7) * aloft;
       below.sea.copy(now.seaNear).multiplyScalar(0.8).lerp(now.shade, 0.35);
       if (sea.material.uniforms) {
         sea.material.uniforms.uCloud.value.copy(below.sea);

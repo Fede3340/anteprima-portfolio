@@ -59,6 +59,10 @@ const GLSL = `
     #ifdef GRADE_FLOOR
     // Calmer than the things on it: almost half of the hour's colour taken out.
     g = mix(g, vec3(dot(g, vec3(0.2126, 0.7152, 0.0722))), 0.45);
+    // Never a blinding white: the floor's light stops at about nine tenths (only the top is touched,
+    // the shade keeps its own colour and never goes dark).
+    float lit = dot(g, vec3(0.2126, 0.7152, 0.0722));
+    g *= min(1.0, 0.86 / max(lit, 0.02));
     #endif
     #ifdef GRADE_OWN
     g = mix(g, accentColour * (0.4 + 0.7 * l), uAccent.a * accentNear * smoothstep(uAccentFrom - 0.12, uAccentFrom, l) * (1.0 - lower));

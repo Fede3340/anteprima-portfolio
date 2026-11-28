@@ -4,7 +4,7 @@
 // on the ground and a pool of light under each lit lamp.
 import * as THREE from 'three';
 import { placed } from './instances.js';
-import { createStones, heightAt, islandAt } from './land.js';
+import { createStones, heightAt, islandAt, wayEnds } from './land.js';
 import { MOODS, mouth } from './layout.js';
 import { createSprite } from './sprites.js';
 import { createWater } from './water.js';
@@ -38,7 +38,7 @@ const GARDENS = {
 // Pictures whose every copy wears the colour of its island (MOODS in layout.js).
 const ACCENTED = /^(fiore|aiuola|bandiera|aquilone)/;
 // Pictures painted in their own colours, kept in the light of the hour (sprites.js).
-const OWN_COLOURS = /^(cipresso|bancarella|fungo|rose|megafono|ulivo)$/;
+const OWN_COLOURS = /^(cipresso|bancarella|fungo|rose|megafono|ulivo|pennello)$/;
 // Pictures drawn taller than their own height, to be seen from the next island: the square hedges.
 const TALLER = { 'siepe-squadrata': 1.7 };
 // The islets around the first island, each its own little garden; their trees stand close together.
@@ -319,6 +319,10 @@ export function createPark({ plan, renderer, pictures, sprites: library = {} }) 
     const clear = (spot) => !plan.ponds.some((pond) => Math.hypot(spot.x - pond.x, spot.z - pond.z) < pond.r + 4) && !sights(island).some(([a, b]) => along(spot, a, b) < 2);
     return [0.5, -0.5, 0.9, -0.9].map(beside).find(clear) ?? beside(0.5);
   }));
+  // A brush at each end of the way through the park, its bristles on the paint, as if it had just
+  // laid the stroke.
+  const { begin, end } = wayEnds(plan);
+  sprite('pennello', [{ ...begin, home: 0 }, { ...end, home: plan.islands.length - 1 }]);
   const lampIslet = plan.islets.find((islet) => islet.id === 'lampione').centre;
   lampSpots.push({ x: lampIslet.x + 0.6, z: lampIslet.z, home: 0 });
   // The letterbox of the Contacts has its lamp beside it.
@@ -411,7 +415,9 @@ export function createPark({ plan, renderer, pictures, sprites: library = {} }) 
   sprite('isola-lontana-1', distant.filter((_, i) => i % 2), { everywhere: true });
   sprite('isola-lontana-2', distant.filter((_, i) => !(i % 2)), { everywhere: true });
 
-  const ground = createPatches(shadows.map((spot) => ({ ...spot, y: heightAt(plan, spot.x, spot.z) })), { colour: '#5f7fb3', strength: 0.34, falloff: 0.1 });
+  // The works stand on the ground too, with a shadow at their foot.
+  for (const work of plan.works) shadows.push({ x: work.x, z: work.z, size: 1.8 });
+  const ground = createPatches(shadows.map((spot) => ({ ...spot, y: heightAt(plan, spot.x, spot.z) })), { colour: '#5f7fb3', strength: 0.42, falloff: 0.1 });
   const pools = createPatches(lampSpots.map((spot) => ({ x: spot.x, z: spot.z, y: heightAt(plan, spot.x, spot.z), size: 6 })), { colour: '#ffffff', strength: 0.3, falloff: 0, light: true });
   // The water of the ponds, and the stones hanging between the islets.
   const water = createWater(plan.ponds);

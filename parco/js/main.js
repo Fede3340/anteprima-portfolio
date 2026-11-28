@@ -1,19 +1,33 @@
+// Only what the arrival needs comes with the page; the park (its modules and the data of the works)
+// is asked for once the arrival has started, and comes during the way down (loadPark).
 import * as THREE from 'three';
-import { fillList } from './list.js';
 import { element, reducedMotion } from './media.js';
 import { createSound } from './sound.js';
-import { createStory } from './story.js';
 import { createThreshold } from './threshold.js';
-import { catalogue } from './works.js';
-import { createAnchors } from './world/anchors.js';
 import { EYE } from './world/camera.js';
-import { createExhibits } from './world/exhibits.js';
-import { planPark } from './world/layout.js';
-import { createLight } from './world/light.js';
-import { createPark } from './world/park.js';
-import { createSigns } from './world/signs.js';
+import { mouth, planPark } from './world/layout.js';
 import { ahead } from './world/textures.js';
-import { createWorld } from './world/world.js';
+
+let fillList;
+let createStory;
+let catalogue;
+let createAnchors;
+let createExhibits;
+let createLight;
+let createPark;
+let createSigns;
+let createWorld;
+const version = document.documentElement.dataset.version;
+// The modules of the park, asked for all at once rather than one import after another.
+const PARK_MODULES = ['list', 'story', 'works', 'world/anchors', 'world/exhibits', 'world/light', 'world/park', 'world/signs', 'world/world', 'world/land', 'world/instances', 'world/shadows', 'world/controls', 'world/water', 'travel'];
+async function loadPark() {
+  for (const href of [...PARK_MODULES.map((name) => `js/${name}.js?v=${version}`), 'vendor/three/addons/BufferGeometryUtils.js']) {
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href }));
+  }
+  [{ fillList }, { createStory }, { catalogue }, { createAnchors }, { createExhibits }, { createLight }, { createPark }, { createSigns }, { createWorld }] = await Promise.all(
+    ['./list.js', './story.js', './works.js', './world/anchors.js', './world/exhibits.js', './world/light.js', './world/park.js', './world/signs.js', './world/world.js'].map((path) => import(path)),
+  );
+}
 
 const WORK = /^#lavoro\/([\w-]+)$/;
 const ZONE = /^#([\w-]+)$/;
@@ -42,7 +56,7 @@ let story;
 export let exhibits;
 let chain = Promise.resolve();
 
-const json = (path) => fetch(`${path}?v=${document.documentElement.dataset.version}`).then((response) => response.json());
+const json = (path) => fetch(`${path}?v=${version}`).then((response) => response.json());
 const centre = () => ({ x: innerWidth / 2, y: innerHeight / 2 });
 
 // The address says where the walk is (#marchi) or which work is open (#lavoro/ghisa). Opening a work
@@ -101,6 +115,7 @@ function close() {
 const workSpot = (id) => plan.works.find((spot) => spot.id === id);
 
 addEventListener('popstate', () => {
+  if (!story) return;
   const target = read();
   const closing = Boolean(story.work);
   run(target).then(() => {
@@ -141,8 +156,6 @@ const above = $('.above');
 let unveil = () => {};
 let here;
 let flying = false;
-// How many times the ground has been clicked (the label says «here» the first three).
-let goneHere = 0;
 const verb = () => (matchMedia('(pointer: coarse)').matches ? 'Tocca' : 'Clicca');
 
 // The stops of «Avanti», in the order of the walk, one island after the other: each seen whole from
@@ -267,8 +280,8 @@ function stoneAt(point) {
 }
 
 // Builds the park; the promise is kept when what is seen from the arrival is decoded and drawn.
-function build(texts, pictures, sprites) {
-  world = createWorld($('.park'), { plan, reducedMotion });
+function build(texts, pictures, sprites, eyes) {
+  world = createWorld($('.park'), { plan, reducedMotion, ...eyes });
   const anchors = createAnchors($('.anchors'), world.camera);
   exhibits = createExhibits({ plan, works, renderer: world.renderer, anchors, rig: world.rig, camera: world.camera });
   const park = createPark({ plan, renderer: world.renderer, pictures, sprites });
@@ -325,14 +338,16 @@ function build(texts, pictures, sprites) {
   ring.visible = false;
   world.scene.add(ring);
 
-  // Under the hand, one frame in three: the hand presses over what a click opens; the label says what
-  // a click does; the ring marks the ground.
+  // Under the hand, one frame in three, walking too: the hand presses over what a click opens; the
+  // label beside it always says what a click does there; the ring marks the ground. Over a name in
+  // the sky its own label stays (below).
   let frame = 0;
+  let overName = false;
   const point = () => {
     const at = world.controls.pointer();
-    // Nothing to point at while walking: no ring, and no cost.
-    if (!at || world.rig.mode !== 'walk' || world.moving()) {
+    if (!at || world.rig.mode !== 'walk') {
       ring.visible = false;
+      if (!overName) say('');
       return;
     }
     if (frame++ % 3) return;
@@ -341,11 +356,18 @@ function build(texts, pictures, sprites) {
     ring.visible = Boolean(ground);
     if (ground) ring.position.copy(ground.point).setY(ground.point.y + 0.04);
     const title = work && works[work.id].title;
-    say(work ? (work === front() ? `${verb()} per aprire: ${title}` : `${verb()} per andare a: ${title}`) : ground && goneHere < 3 ? `${verb()} per andare qui` : '');
+    if (work) say(work === front() ? `${verb()} per aprire: ${title}` : `${verb()} per andare a: ${title}`);
+    else if (ground) say(`${verb()} per andare qui`);
+    else if (!thing) say(`${verb()} per andare avanti`);
+    else say('');
   };
 
   world.add({
     update() {
+      // The light of the sun fades out down to the far edge of the sea of clouds as high as it is seen
+      // from the eyes (js/world/sky.js): seen from above too, where that edge is far lower, the sky
+      // meets the sea without a line (the arrival sets it itself while it is on).
+      if ($('.threshold').hidden) world.land.sky.material.uniforms.uEdge.value = -(world.camera.position.y + 95) / 1500;
       keep();
       anchors.update();
       point();
@@ -370,15 +392,20 @@ function build(texts, pictures, sprites) {
   });
   $('.anchors').addEventListener('pointerover', (event) => {
     const name = event.pointerType === 'mouse' && event.target.closest('.zone-name');
-    if (name) say(`${verb()} per andare ${toward(name.dataset.zone, name.textContent)}`);
+    if (!name) return;
+    overName = true;
+    say(`${verb()} per andare ${toward(name.dataset.zone, name.textContent)}`);
   });
   $('.anchors').addEventListener('pointerout', (event) => {
-    if (event.target.closest('.zone-name')) say('');
+    if (!event.target.closest('.zone-name')) return;
+    overName = false;
+    say('');
   });
   // Room kept for the buttons at the top and for the travel bar and the words at the start at the
   // foot; read every frame, as they come and go.
   const keep = () => {
-    const low = [$('.travel__bar'), hint].filter((node) => node && !node.hidden && !node.classList.contains('is-gone')).map((node) => node.getBoundingClientRect().top);
+    // Only what is laid out on the screen: one not shown (the guide, seen from above) has no top.
+    const low = [$('.travel__bar'), hint, guide].filter((node) => node && !node.hidden && !node.classList.contains('is-gone') && node.getClientRects().length).map((node) => node.getBoundingClientRect().top);
     anchors.keep({
       top: $('.hud').getBoundingClientRect().bottom + 8,
       bottom: low.length ? innerHeight - Math.min(...low) + 8 : 8,
@@ -386,6 +413,13 @@ function build(texts, pictures, sprites) {
   };
   addEventListener('resize', () => anchors.remeasure());
   hint.textContent = `Premi Avanti, oppure ${verb().toLowerCase()} dove vuoi andare`;
+  // What one can always do, said always, over the bar: on a phone where to tap, on a computer how to
+  // look round and walk.
+  const guide = element('p', {
+    className: 'guide',
+    textContent: verb() === 'Tocca' ? 'Tocca dove vuoi andare · Trascina per guardarti intorno' : 'Clicca e trascina per guardarti intorno · W A S D per camminare · Maiusc per correre',
+  });
+  document.body.append(guide);
   // Before everything already asked for: on an island with works, the covers near; then the
   // cut-outs of the island one is on, small; then the covers if they have not come first, and the
   // rest at its size.
@@ -414,8 +448,14 @@ function build(texts, pictures, sprites) {
       world.pause(true);
       showList();
     },
-    // The wheel and a swipe: a step of the walk.
+    // A swipe: a step of the walk.
     step: (way) => advance(way),
+    // Walking by oneself with the wheel: «Avanti» goes on from where one gets to.
+    wander() {
+      arriving = undefined;
+      at = -1;
+      hint.classList.add('is-gone');
+    },
     // One click, one obvious thing: a work near opens, one far is walked to and framed, a thing of the
     // park answers, the ground or a stone is walked to (with rings where it was touched), the sky takes
     // a few steps ahead. On the way somewhere, the walk turns to the new place without stopping.
@@ -434,7 +474,6 @@ function build(texts, pictures, sprites) {
       if (thing) {
         if (park.touch(thing)) sound.play('tap');
       } else if (ground) {
-        goneHere++;
         sound.play('drop');
         if (world.land.stones.includes(ground.object)) world.goAlong(...stoneAt(ground.point));
         else {
@@ -490,8 +529,15 @@ $('.brand').addEventListener('click', (event) => {
   chain.then(() => world.goIsland(plan.landing));
 });
 
+let parkIn = false;
+let soundWanted;
 const threshold = createThreshold($('.threshold'), {
-  onSound: (on) => sound.begin(on),
+  // The music and the sounds are files the size of the park: asked for on a tap before the park has
+  // come, they wait for it, so as not to take the line it comes on.
+  onSound(on) {
+    if (parkIn) sound.begin(on);
+    else soundWanted = on;
+  },
   onArrive() {
     sound.play('drop');
     const target = read();
@@ -518,34 +564,87 @@ const library = (manifest) => Object.fromEntries(Object.entries(manifest).map(([
   light: { file: `img/sprites-light/${id}.webp` },
 }]));
 
-const [data, texts, pictures, manifest] = await Promise.all([json('data/works.json'), json('data/racconto.json'), json('img/park/park.json'), json('img/sprites/manifest.json'), document.fonts.ready]);
-setUp(data, texts);
+// The arrival: the pictures of its few things, the renderer and the eyes the park will take over.
+const [pictures, manifest] = await Promise.all([json('img/park/park.json'), json('img/sprites/manifest.json')]);
 const sprites = library(manifest);
-let loaded;
+const things = { portal: sprites.siti, cloud: pictures['nuvola-2'], islet: sprites['isola-parco'] };
+let eyes;
 try {
-  loaded = build(texts, pictures, sprites);
+  // The sharpness the park starts from (world.js): a step of 1.5, 1.25 or 1, within the screen's own
+  // density and about 2.6 million pixels.
+  const fits = [1.5, 1.25, 1].find((ratio) => ratio <= Math.min(devicePixelRatio, Math.sqrt(2.6e6 / (innerWidth * innerHeight)))) ?? 1;
+  eyes = { renderer: new THREE.WebGLRenderer({ canvas: $('.park'), antialias: true, powerPreference: 'high-performance' }), camera: new THREE.PerspectiveCamera(60, 1, 0.1, 2000) };
+  eyes.renderer.setPixelRatio(fits);
 } catch (error) {
-  // Without WebGL a work asked for opens closely; otherwise the page of all the works is the way in.
   console.warn(error);
-  if (!read().work) location.replace('veloce/');
+}
+// Where the walk begins, from the shape of the park alone (the islands and their paths do not depend
+// on the works): at the first island, looking along the way to its path out (world.js, place). An
+// address that asks for a place or a work waits for the park, as it needs the works to be found.
+const asked = WORK.test(location.hash) || ZONE.test(location.hash);
+if (eyes && !asked) {
+  const outline = planPark({ chapters: [] }, {});
+  const { landing } = outline;
+  const toward = mouth(outline, landing, landing.out);
+  const { start } = landing;
+  threshold.start({ ...eyes, state: { x: start.x, y: landing.centre.y, z: start.z, heading: Math.atan2(toward.z - start.z, toward.x - start.x), pitch: 0.06 } }, things);
+}
+
+// The park, during the way down; the line under «Entra nel parco» says how far it has come.
+threshold.progress(0.1);
+await loadPark();
+threshold.progress(0.35);
+const [data, texts] = await Promise.all([json('data/works.json'), json('data/racconto.json')]);
+threshold.progress(0.6);
+setUp(data, texts);
+let loaded;
+if (eyes) {
+  try {
+    loaded = build(texts, pictures, sprites, eyes);
+  } catch (error) {
+    console.warn(error);
+  }
 }
 if (world) {
-  // The way down from the sky ends where the visit was asked to begin.
-  const target = read();
-  if (target.work) world.place(plan.islands[workSpot(target.work).island]);
-  else if (target.zone) world.place(target.zone);
-  threshold.prepare(world, { portal: sprites.siti, cloud: pictures['nuvola-2'], islet: sprites['isola-parco'] });
-  // The park's own pictures are not seen before the fork, where it comes out of the haze: the arrival
-  // does not wait for them.
-  loaded.catch((error) => console.warn(error));
-  world.renderer.compile(world.scene, world.camera);
-  // Hook of the drawing (world.js): one frame drawn now, under the name, so that nothing is prepared
-  // when the park first shows.
+  if (asked) {
+    // The way down from the sky ends where the visit was asked to begin.
+    const target = read();
+    if (target.work) world.place(plan.islands[workSpot(target.work).island]);
+    else if (target.zone) world.place(target.zone);
+    threshold.start({ ...eyes, state: world.state }, things);
+  }
+  threshold.attach(world);
+  threshold.progress(0.75);
+  // Hook of the drawing (world.js): one frame drawn now, as the arrival goes on, so that nothing is
+  // prepared when the park first shows.
   world.warm();
-  threshold.ready();
-  here ??= plan.landing;
-  unveil();
+  // The bar of the visit, with its look, once the park is there.
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `css/travel.css?v=${version}` }));
+  import(`./travel.js?v=${version}`);
+  // The first island in its light pictures makes the park ready to enter; till then the line goes on
+  // with each picture that comes (how many there are is not known ahead, so it only nears its end).
+  let come = 0;
+  const pictured = new PerformanceObserver((list) => {
+    come += list.getEntries().filter((entry) => /\.webp/.test(entry.name)).length;
+    threshold.progress(0.75 + (0.25 * come) / (come + 8));
+  });
+  pictured.observe({ type: 'resource' });
+  // Then, before anything else, the same sharper and what is near.
+  const ready = () => {
+    pictured.disconnect();
+    parkIn = true;
+    if (soundWanted !== undefined) sound.begin(soundWanted);
+    threshold.parkReady();
+    here ??= plan.landing;
+    unveil();
+  };
+  loaded.then(ready, (error) => {
+    console.warn(error);
+    ready();
+  });
 } else {
+  // Without WebGL a work asked for opens closely; otherwise the page of all the works is the way in.
   const target = read();
   if (target.work) run(target);
+  else location.replace('veloce/');
 }

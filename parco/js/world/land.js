@@ -129,8 +129,10 @@ function createSea() {
 }
 
 // The floor of an island, as a disc of rings so that the rim can curve down.
+// rim: for each point, how far towards the rim it is (0 in the middle, 1 at the rim).
 function createFloor(plan, island) {
   const positions = [];
+  const rims = [];
   const index = [];
   // Finer where a pond sinks into the floor; coarser on the small islets.
   const rings = Math.round(island.radius * (plan.ponds.some((pond) => pond.island === island) ? 2.1 : 1.4));
@@ -142,6 +144,7 @@ function createFloor(plan, island) {
       const x = island.centre.x + Math.cos(a) * r;
       const z = island.centre.z + Math.sin(a) * r;
       positions.push(x, heightAt(plan, x, z, island), z);
+      rims.push(r / island.radius);
       if (!ring) continue;
       const here = ring * around + i;
       const next = ring * around + ((i + 1) % around);
@@ -150,6 +153,7 @@ function createFloor(plan, island) {
   }
   const floor = new THREE.BufferGeometry();
   floor.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  floor.setAttribute('rim', new THREE.Float32BufferAttribute(rims, 1));
   floor.setIndex(index);
   floor.computeVertexNormals();
   return floor;
@@ -168,6 +172,20 @@ const WAY_PIXELS = 1024;
 // Metres of distance from the edge across the whole of the picture's 0-255 range.
 const WAY_RAMP = 1.6;
 const accentOf = (island) => MOODS[island.id].accent;
+// The two ends of the way through the whole park, where a brush lies (park.js): its first stroke
+// begins four metres ahead of where the visit begins, in the first look; on its last one, where the
+// path back to the first island leaves the last, the brush lies on the dry end, clear of the rim and
+// of the stones.
+export function wayEnds(plan) {
+  const first = plan.landing;
+  const leave = mouth(plan, first, first.out);
+  const d = Math.hypot(leave.x - first.start.x, leave.z - first.start.z);
+  const begin = { x: first.start.x + ((leave.x - first.start.x) / d) * 4, z: first.start.z + ((leave.z - first.start.z) / d) * 4 };
+  const last = plan.islands.at(-1);
+  const leaveLast = mouth(plan, last, last.out);
+  const e = Math.hypot(leaveLast.x - last.arrival.x, leaveLast.z - last.arrival.z);
+  return { begin, end: { x: leaveLast.x - ((leaveLast.x - last.arrival.x) / e) * 2.8, z: leaveLast.z - ((leaveLast.z - last.arrival.z) / e) * 2.8 } };
+}
 function ways(plan) {
   const reach = Math.max(...plan.islands.map((island) => Math.hypot(island.centre.x, island.centre.z) + island.radius)) + 2;
   const metres = (2 * reach) / WAY_PIXELS;
@@ -178,7 +196,7 @@ function ways(plan) {
     // [from, to, colour, whether the stroke ends at to], the island's own stretch last, so that it
     // wins where they meet; it flows into the others where one arrives.
     const segments = [[here, mouth(plan, island, island.out), WAY_COLOUR, true]];
-    if (island === plan.landing) segments.push([island.start, mouth(plan, island, island.out), WAY_COLOUR, true]);
+    if (island === plan.landing) segments.push([wayEnds(plan).begin, mouth(plan, island, island.out), WAY_COLOUR, true]);
     const works = plan.works.filter((work) => work.island === island.index);
     if (works.length) {
       const x = works.reduce((sum, work) => sum + work.x, 0) / works.length;
@@ -229,11 +247,12 @@ function floorMaterial(uniforms, { way, plain = false } = {}) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nattribute float rim;\nvarying float vRim;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position;\nvRim = rim;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vGround;
+        varying float vRim;
         uniform float uTime;
         uniform vec3 uLine;
         uniform vec4 uRipples[${RIPPLES}];
@@ -241,6 +260,7 @@ function floorMaterial(uniforms, { way, plain = false } = {}) {
         uniform vec3 uWayBox;
         float onWay;
         float wayShade = 0.0;
+        float wayStreak = 1.0;
         vec3 wayHue;
         ${NOISE}
         float line(float d, float pixels) {
@@ -248,7 +268,9 @@ function floorMaterial(uniforms, { way, plain = false } = {}) {
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 at = vGround.xz;
-        vec3 colour = diffuseColor.rgb;
+        // Towards the rim the floor turns away and darkens a little, so that its edge reads against
+        // the sky and the clouds behind it (the tones of the hour make that darker cooler).
+        vec3 colour = diffuseColor.rgb * (1.0 - 0.16 * smoothstep(0.72, 1.0, vRim));
         #ifndef PLAIN
         // A very fine felt, only where its grain is larger than a pixel; soft billows of light and shade.
         float felt = noise(at * 16.0) * 0.6 + noise(at * 45.0) * 0.4;
@@ -275,13 +297,28 @@ function floorMaterial(uniforms, { way, plain = false } = {}) {
         // ragged edge, a dry end where the paint holds only on the broader bristles.
         float bristle = 0.5;
         float rim = 0.5;
+        float bare = 0.0;
         if (wayAt.a > 0.3) {
           float tail = textureLod(uWayTail, wayUv, 0.0).r;
-          bristle = mix(0.5, noise(vec2(wayAt.a * 18.0, 3.7)), 1.0 - smoothstep(0.2, 0.6, bristleWidth));
-          rim += (noise(at * 2.3) - 0.5) * 0.1 + tail * (1.0 - noise(vec2(wayAt.a * 7.0, 9.1)) * 1.1);
+          float fine = 1.0 - smoothstep(0.2, 0.6, bristleWidth);
+          // Across the stroke the bristles change quickly, along it slowly: long lines, light and dark,
+          // of two sizes, which wander a little as the hand did.
+          float along = dot(at, vec2(0.31, 0.23));
+          float broad = smoothstep(0.2, 0.8, noise(vec2(wayAt.a * 16.0, along * 0.35)));
+          float thin = smoothstep(0.25, 0.75, noise(vec2(wayAt.a * 44.0, along * 0.9 + 1.3)));
+          bristle = mix(0.5, broad * 0.6 + thin * 0.4, fine);
+          // A ragged edge, finer along the stroke; and the dry end, where the paint holds only on the
+          // broader bristles.
+          rim += (noise(at * 2.3) - 0.5) * 0.08 + (noise(at * 11.0) - 0.5) * 0.06 + tail * (1.0 - noise(vec2(wayAt.a * 7.0, 9.1)) * 1.1);
+          // Grooves where the paint did not take and the cloud shows through, long along the stroke.
+          float skip = noise(vec2(wayAt.a * 24.0, along * 0.5));
+          bare = fine * (1.0 - smoothstep(0.1, 0.2, skip));
         }
-        onWay = smoothstep(rim - edge, rim + edge, wayAt.a);
-        wayHue = wayAt.rgb * (0.88 + 0.24 * bristle);
+        onWay = smoothstep(rim - edge, rim + edge, wayAt.a) * (1.0 - 0.85 * bare);
+        wayHue = wayAt.rgb;
+        // The bristles, as light and dark on the paint (after its colour is brought to the floor's
+        // lightness, which would take them away).
+        wayStreak = 0.72 + 0.56 * bristle;
         // A thread of shadow just outside the edge, where the paint stands on the cloud.
         wayShade = 0.1 * (1.0 - onWay) * smoothstep(rim - 0.07, rim - 0.01, wayAt.a);
         #endif
@@ -298,7 +335,7 @@ function floorMaterial(uniforms, { way, plain = false } = {}) {
       // The way's warmth after the tones of the hour (grade.js), which would take it back to white.
       .replace('#include <tonemapping_fragment>', `// The way's colour at the floor's own lightness, a little darker.
         vec3 wayLuma = vec3(0.2126, 0.7152, 0.0722);
-        vec3 wayColour = min(vec3(1.0), wayHue * (0.9 * dot(gl_FragColor.rgb, wayLuma) / max(dot(wayHue, wayLuma), 0.01)));
+        vec3 wayColour = min(vec3(1.0), wayHue * (0.9 * dot(gl_FragColor.rgb, wayLuma) / max(dot(wayHue, wayLuma), 0.01)) * wayStreak);
         gl_FragColor.rgb = mix(gl_FragColor.rgb * (1.0 - wayShade), wayColour, onWay * 0.92);
         #include <tonemapping_fragment>`);
     const defines = { all: ['WAY_ALL'], floor: ['WAY_FLOOR'] }[way] ?? [];
@@ -405,6 +442,7 @@ export function createGround(plan) {
   // The islets' floors go with the bodies: seen, never walked on nor touched.
   const tops = plan.islets.map((islet) => {
     const top = createFloor(plan, islet).toNonIndexed();
+    top.deleteAttribute('rim');
     top.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(top.attributes.position.count * 3).fill(1), 3));
     return top;
   });
