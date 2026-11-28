@@ -35,13 +35,14 @@ export function ways(items, { go, light = false, lazy = false, className = '' } 
   }));
 }
 
-// The signs of the ways to write, all in one line, in the colour of the text: no marks of the
-// companies, only what each way is.
+// The signs of the ways to write: full shapes in the colour of the text on a tile of plaster, all of
+// one weight, as the sculptures of the islands are all of one plaster; what each way is, not the
+// marks of the companies.
 const SIGNS = {
-  linkedin: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.5V16M8 7.5v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.3-2.6s2.2 1 2.2 2.6V16"/>',
-  instagram: '<rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.1"/>',
-  telefono: '<path d="M7 3.5h2.6l1.5 4-1.9 1.3a10 10 0 0 0 6 6l1.3-1.9 4 1.5v2.6a2 2 0 0 1-2 2A15.5 15.5 0 0 1 5 5.5a2 2 0 0 1 2-2z"/>',
-  whatsapp: '<path d="M4 20l1.2-3.7a8.2 8.2 0 1 1 3 2.9z"/><path d="M9.6 8.2h1.2l.7 1.9-.9.6a4.6 4.6 0 0 0 2.7 2.7l.6-.9 1.9.7v1.2a.9.9 0 0 1-.9.9 7.1 7.1 0 0 1-6.2-6.2.9.9 0 0 1 .9-.9z"/>',
+  linkedin: '<g transform="translate(-0.8 0)"><circle cx="7.2" cy="6.6" r="2"/><rect x="5.4" y="9.6" width="3.6" height="9.4" rx="0.8"/><path d="M11 9.6h3.4v1.5c.7-1.1 1.9-1.8 3.3-1.8 2.5 0 3.6 1.6 3.6 4.3V19h-3.6v-5.1c0-1.3-.5-2.1-1.6-2.1s-1.6.8-1.6 2.1V19H11z"/></g>',
+  instagram: '<path fill-rule="evenodd" d="M8.5 3.5h7a5 5 0 0 1 5 5v7a5 5 0 0 1-5 5h-7a5 5 0 0 1-5-5v-7a5 5 0 0 1 5-5zM8.7 5.7a3 3 0 0 0-3 3v6.6a3 3 0 0 0 3 3h6.6a3 3 0 0 0 3-3V8.7a3 3 0 0 0-3-3zM12 7.9a4.1 4.1 0 1 1 0 8.2 4.1 4.1 0 0 1 0-8.2zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM16.4 6.4a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z"/>',
+  telefono: '<path d="M7.2 2.8c.6-.2 1.3.1 1.6.7l1.6 3.4c.3.6.1 1.3-.4 1.7l-1.6 1.2a11.5 11.5 0 0 0 5.8 5.8l1.2-1.6c.4-.5 1.1-.7 1.7-.4l3.4 1.6c.6.3.9 1 .7 1.6l-.6 2.2c-.3 1-1.2 1.6-2.2 1.6A16.6 16.6 0 0 1 2.8 6.8c0-1 .6-1.9 1.6-2.2z"/>',
+  whatsapp: '<path fill-rule="evenodd" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zM9.2 7.4c.3-.1.7 0 .8.3l.9 2c.1.3 0 .6-.2.8l-.8.6a6.2 6.2 0 0 0 3 3l.6-.8c.2-.2.5-.3.8-.2l2 .9c.3.1.4.5.3.8l-.3 1.1c-.2.5-.7.9-1.2.9A8.6 8.6 0 0 1 7 9.2c0-.5.4-1 .9-1.2z"/>',
 };
 const kind = (href) => (/linkedin\./.test(href) ? 'linkedin' : /instagram\./.test(href) ? 'instagram' : /wa\.me/.test(href) ? 'whatsapp' : 'telefono');
 
@@ -50,7 +51,7 @@ const kind = (href) => (/linkedin\./.test(href) ? 'linkedin' : /instagram\./.tes
 export function contacts(links, { className = '' } = {}) {
   return element('ul', { className: `contatti ${className}` }, links.map(({ label, href, preview }) => {
     const sign = element('span', { className: 'contatto__segno', ariaHidden: 'true' });
-    sign.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${SIGNS[kind(href)]}</svg>`;
+    sign.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${SIGNS[kind(href)]}</svg>`;
     const away = /^https?:/.test(href) ? { target: '_blank', rel: 'noopener' } : {};
     const link = element('a', { className: 'contatto', href, ...away }, [sign, element('span', { className: 'contatto__nome', textContent: label })]);
     if (preview) {
