@@ -419,7 +419,7 @@ function build(texts, pictures, sprites, eyes) {
   // With the pointer free, the hand held at the left or right edge of the scene turns the look that
   // way, faster the nearer the edge, and stops as soon as it leaves the band: 900 units of the mouse's
   // movement a second at the very edge, about 45 degrees.
-  const EDGE = 0.08;
+  const EDGE = 0.1;
   const EDGE_PACE = 900;
   world.add({
     update(dt) {
@@ -428,7 +428,9 @@ function build(texts, pictures, sprites, eyes) {
         const side = hand.x / innerWidth;
         const push = side < EDGE ? side / EDGE - 1 : side > 1 - EDGE ? (side - 1) / EDGE + 1 : 0;
         if (push) world.controls.aim(push * EDGE_PACE * dt, 0);
-      }
+        edges[0]?.classList.toggle('is-on', push < 0);
+        edges[1]?.classList.toggle('is-on', push > 0);
+      } else for (const edge of edges) edge.classList.remove('is-on');
       if (goal && !world.state.route.length) goal = undefined;
       goalRing.visible = Boolean(goal);
       if (goal) goalRing.position.set(goal.x, goal.y + 0.05, goal.z);
@@ -484,15 +486,20 @@ function build(texts, pictures, sprites, eyes) {
   hint.textContent = `Premi Avanti, oppure ${verb().toLowerCase()} dove vuoi andare`;
   // What one can always do, said always, over the bar: on a phone where to tap, on a computer how to
   // look round and walk.
+  // Between stars, what matters most: it is set in bold, to be seen at a glance.
   const GUIDE = {
-    free: world.controls.aims() ? 'Clicca dove vuoi andare · Porta il puntatore ai bordi per girare · W A S D per camminare · Maiusc per correre · Q: modalità gioco' : 'Clicca dove vuoi andare · Clicca e trascina per guardarti intorno · W A S D per camminare · Maiusc per correre',
-    aiming: 'Modalità gioco · Muovi il mouse per guardare · Clicca per andare · Q: torna al puntatore',
-    touch: 'Tocca dove vuoi andare · Trascina per guardarti intorno',
+    free: world.controls.aims() ? '*Clicca* dove vuoi andare · Porta il puntatore *ai bordi* per girare · *W A S D* per camminare · *Maiusc* per correre · *Q* modalità gioco' : '*Clicca* dove vuoi andare · *Clicca e trascina* per guardarti intorno · *W A S D* per camminare · *Maiusc* per correre',
+    aiming: 'Modalità gioco · *Muovi il mouse* per guardare · *Clicca* per andare · *Q* torna al puntatore',
+    touch: '*Tocca* dove vuoi andare · *Trascina* per guardarti intorno',
   };
-  const guide = element('p', { className: 'guide', textContent: verb() === 'Tocca' ? GUIDE.touch : GUIDE.free });
+  const guide = element('p', { className: 'guide' });
+  const tell = (text) => guide.replaceChildren(...text.split('*').map((part, index) => (index % 2 ? element('strong', { textContent: part }) : part)));
+  tell(verb() === 'Tocca' ? GUIDE.touch : GUIDE.free);
   document.body.append(guide);
-  // Where the hand turns the look, said on the spot, faintly, at both edges (a mouse only).
-  if (verb() === 'Clicca' && world.controls.aims()) document.body.append(...['left', 'right'].map((side) => element('p', { className: `edge edge--${side}`, ariaHidden: 'true', textContent: 'Porta qui il puntatore per girare' })));
+  // Where the hand turns the look, said on the spot at both edges, large and plain (a mouse only): an
+  // arrow and «Gira», lit while the hand is there.
+  const edges = verb() === 'Clicca' && world.controls.aims() ? ['left', 'right'].map((side) => element('p', { className: `edge edge--${side}`, ariaHidden: 'true' }, [element('span', { className: 'edge__arrow', textContent: side === 'left' ? '‹' : '›' }), element('span', { textContent: 'Gira' })])) : [];
+  document.body.append(...edges);
   // Before everything already asked for: on an island with works, the covers near; then the
   // cut-outs of the island one is on, small; then the covers if they have not come first, and the
   // rest at its size.
@@ -526,7 +533,7 @@ function build(texts, pictures, sprites, eyes) {
     // The mouse taken as the look, or given back: the mark in the middle and the guide say which.
     aim(on) {
       document.documentElement.classList.toggle('is-aiming', on);
-      guide.textContent = on ? GUIDE.aiming : GUIDE.free;
+      tell(on ? GUIDE.aiming : GUIDE.free);
       if (on) hint.classList.add('is-gone');
     },
     // Walking by oneself with the wheel or a drag: «Avanti» goes on from where one gets to.
