@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it" class="no-js" data-version="31">
+<html lang="it" class="no-js" data-version="32">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,82 +15,93 @@
       "imports": {
         "three": "./vendor/three/three.module.min.js",
         "three/addons/": "./vendor/three/addons/",
-        "./js/circle.js": "./js/circle.js?v=31",
-        "./js/drag.js": "./js/drag.js?v=31",
-        "./js/media.js": "./js/media.js?v=31",
-        "./js/sound.js": "./js/sound.js?v=31",
-        "./js/story.js": "./js/story.js?v=31",
-        "./js/threshold.js": "./js/threshold.js?v=31",
-        "./js/works.js": "./js/works.js?v=31",
-        "./js/list.js": "./js/list.js?v=31",
-        "./js/world/anchors.js": "./js/world/anchors.js?v=31",
-        "./js/world/camera.js": "./js/world/camera.js?v=31",
-        "./js/world/controls.js": "./js/world/controls.js?v=31",
-        "./js/world/exhibits.js": "./js/world/exhibits.js?v=31",
-        "./js/world/grade.js": "./js/world/grade.js?v=31",
-        "./js/world/hours.js": "./js/world/hours.js?v=31",
-        "./js/world/land.js": "./js/world/land.js?v=31",
-        "./js/world/layout.js": "./js/world/layout.js?v=31",
-        "./js/world/instances.js": "./js/world/instances.js?v=31",
-        "./js/world/light.js": "./js/world/light.js?v=31",
-        "./js/world/park.js": "./js/world/park.js?v=31",
-        "./js/world/shadows.js": "./js/world/shadows.js?v=31",
-        "./js/world/signs.js": "./js/world/signs.js?v=31",
-        "./js/world/sky.js": "./js/world/sky.js?v=31",
-        "./js/world/water.js": "./js/world/water.js?v=31",
-        "./js/world/world.js": "./js/world/world.js?v=31",
-        "./js/world/sprites.js": "./js/world/sprites.js?v=31",
-        "./js/world/textures.js": "./js/world/textures.js?v=31"
+        "./js/circle.js": "./js/circle.js?v=32",
+        "./js/drag.js": "./js/drag.js?v=32",
+        "./js/media.js": "./js/media.js?v=32",
+        "./js/sound.js": "./js/sound.js?v=32",
+        "./js/story.js": "./js/story.js?v=32",
+        "./js/threshold.js": "./js/threshold.js?v=32",
+        "./js/works.js": "./js/works.js?v=32",
+        "./js/list.js": "./js/list.js?v=32",
+        "./js/world/anchors.js": "./js/world/anchors.js?v=32",
+        "./js/world/camera.js": "./js/world/camera.js?v=32",
+        "./js/world/controls.js": "./js/world/controls.js?v=32",
+        "./js/world/exhibits.js": "./js/world/exhibits.js?v=32",
+        "./js/world/grade.js": "./js/world/grade.js?v=32",
+        "./js/world/hours.js": "./js/world/hours.js?v=32",
+        "./js/world/land.js": "./js/world/land.js?v=32",
+        "./js/world/layout.js": "./js/world/layout.js?v=32",
+        "./js/world/instances.js": "./js/world/instances.js?v=32",
+        "./js/world/light.js": "./js/world/light.js?v=32",
+        "./js/world/park.js": "./js/world/park.js?v=32",
+        "./js/world/shadows.js": "./js/world/shadows.js?v=32",
+        "./js/world/signs.js": "./js/world/signs.js?v=32",
+        "./js/world/sky.js": "./js/world/sky.js?v=32",
+        "./js/world/water.js": "./js/world/water.js?v=32",
+        "./js/world/world.js": "./js/world/world.js?v=32",
+        "./js/world/sprites.js": "./js/world/sprites.js?v=32",
+        "./js/world/textures.js": "./js/world/textures.js?v=32"
       }
     }
   </script>
-  <link rel="stylesheet" href="css/main.css?v=31">
-  <link rel="stylesheet" href="css/door.css?v=31">
-  <link rel="stylesheet" href="css/travel.css?v=31">
-  <!-- From the first moment: the sky of space, the name in white and one thin line that grows with what
-       the arrival waits for (the script at the end of the page). -->
+  <!-- From the first moment, before any stylesheet or script has come: the sky of space, the name in
+       white and one thin line that grows with what the arrival waits for (the script at the end of the
+       page). The stylesheets below complete it when they arrive. -->
   <style>
+    @font-face { font-family: "Schibsted Grotesk"; src: url("fonts/schibsted-grotesk-latin.woff2?v=1") format("woff2"); font-weight: 400 900; font-display: swap; }
     html { background: #232c6e; }
+    body { margin: 0; }
+    .threshold { position: fixed; z-index: 50; inset: 0; overflow: hidden auto; }
+    .threshold:not(.is-ready) { background: linear-gradient(#232c6e 15%, #6a70bf 60%, #d9a7b5); }
+    .threshold__scena { position: sticky; top: 0; height: 100%; overflow: hidden; }
+    .threshold__name { position: absolute; top: 21%; left: 50%; display: flex; flex-direction: column; align-items: center; gap: 0.5em; margin: 0; color: #fff0e4; font: 500 clamp(1.375rem, 0.9rem + 1.2vw, 2rem) / 1 "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif; white-space: nowrap; translate: -50% -50%; }
+    .threshold__mark { width: auto; height: clamp(88px, 14vh, 136px); margin-bottom: 0.5em; }
+    .threshold__word { margin-right: -0.5em; letter-spacing: 0.5em; text-transform: uppercase; }
+    .threshold__by { font-size: max(1rem, 0.55em); font-weight: 400; letter-spacing: 0.04em; }
+    .threshold__targa, .threshold__piede { visibility: hidden; }
     .threshold__carica { position: relative; display: block; width: min(180px, 40vw); height: 1px; margin-top: 1.6em; background: rgb(255 240 228 / 0.22); overflow: hidden; transition: opacity 0.6s ease; }
     .threshold__carica span { position: absolute; inset: 0; background: #fff0e4; transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.25s ease-out; }
     .threshold.is-ready .threshold__carica { opacity: 0; }
   </style>
-  <link rel="preload" href="img/brand/athena-chiaro-512.webp" as="image">
+  <link rel="preload" href="css/main.css?v=32" as="style" onload="this.onload = null; this.rel = 'stylesheet'">
+  <link rel="preload" href="css/door.css?v=32" as="style" onload="this.onload = null; this.rel = 'stylesheet'">
+  <link rel="preload" href="css/travel.css?v=32" as="style" onload="this.onload = null; this.rel = 'stylesheet'">
+  <link rel="preload" href="img/brand/athena-chiaro-512.webp" as="image" fetchpriority="high">
   <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <!-- Every module and datum of the park asked for at once, not one import after another. -->
   <link rel="modulepreload" href="vendor/three/three.core.min.js">
   <link rel="modulepreload" href="vendor/three/three.module.min.js">
   <link rel="modulepreload" href="vendor/three/addons/BufferGeometryUtils.js">
-  <link rel="modulepreload" href="js/media.js?v=31">
-  <link rel="modulepreload" href="js/list.js?v=31">
-  <link rel="modulepreload" href="js/sound.js?v=31">
-  <link rel="modulepreload" href="js/story.js?v=31">
-  <link rel="modulepreload" href="js/threshold.js?v=31">
-  <link rel="modulepreload" href="js/works.js?v=31">
-  <link rel="modulepreload" href="js/world/anchors.js?v=31">
-  <link rel="modulepreload" href="js/world/exhibits.js?v=31">
-  <link rel="modulepreload" href="js/world/layout.js?v=31">
-  <link rel="modulepreload" href="js/world/light.js?v=31">
-  <link rel="modulepreload" href="js/world/park.js?v=31">
-  <link rel="modulepreload" href="js/world/signs.js?v=31">
-  <link rel="modulepreload" href="js/world/world.js?v=31">
-  <link rel="modulepreload" href="js/world/instances.js?v=31">
-  <link rel="modulepreload" href="js/world/land.js?v=31">
-  <link rel="modulepreload" href="js/world/textures.js?v=31">
-  <link rel="modulepreload" href="js/world/grade.js?v=31">
-  <link rel="modulepreload" href="js/world/hours.js?v=31">
-  <link rel="modulepreload" href="js/world/shadows.js?v=31">
-  <link rel="modulepreload" href="js/world/sky.js?v=31">
-  <link rel="modulepreload" href="js/world/sprites.js?v=31">
-  <link rel="modulepreload" href="js/world/camera.js?v=31">
-  <link rel="modulepreload" href="js/world/controls.js?v=31">
-  <link rel="modulepreload" href="js/world/water.js?v=31">
-  <link rel="preload" href="data/works.json?v=31" as="fetch" crossorigin>
-  <link rel="preload" href="data/racconto.json?v=31" as="fetch" crossorigin>
-  <link rel="preload" href="img/park/park.json?v=31" as="fetch" crossorigin>
-  <link rel="preload" href="img/sprites/manifest.json?v=31" as="fetch" crossorigin>
-  <script type="module" src="js/main.js?v=31"></script>
-  <script type="module" src="js/travel.js?v=31"></script>
+  <link rel="modulepreload" href="js/media.js?v=32">
+  <link rel="modulepreload" href="js/list.js?v=32">
+  <link rel="modulepreload" href="js/sound.js?v=32">
+  <link rel="modulepreload" href="js/story.js?v=32">
+  <link rel="modulepreload" href="js/threshold.js?v=32">
+  <link rel="modulepreload" href="js/works.js?v=32">
+  <link rel="modulepreload" href="js/world/anchors.js?v=32">
+  <link rel="modulepreload" href="js/world/exhibits.js?v=32">
+  <link rel="modulepreload" href="js/world/layout.js?v=32">
+  <link rel="modulepreload" href="js/world/light.js?v=32">
+  <link rel="modulepreload" href="js/world/park.js?v=32">
+  <link rel="modulepreload" href="js/world/signs.js?v=32">
+  <link rel="modulepreload" href="js/world/world.js?v=32">
+  <link rel="modulepreload" href="js/world/instances.js?v=32">
+  <link rel="modulepreload" href="js/world/land.js?v=32">
+  <link rel="modulepreload" href="js/world/textures.js?v=32">
+  <link rel="modulepreload" href="js/world/grade.js?v=32">
+  <link rel="modulepreload" href="js/world/hours.js?v=32">
+  <link rel="modulepreload" href="js/world/shadows.js?v=32">
+  <link rel="modulepreload" href="js/world/sky.js?v=32">
+  <link rel="modulepreload" href="js/world/sprites.js?v=32">
+  <link rel="modulepreload" href="js/world/camera.js?v=32">
+  <link rel="modulepreload" href="js/world/controls.js?v=32">
+  <link rel="modulepreload" href="js/world/water.js?v=32">
+  <link rel="preload" href="data/works.json?v=32" as="fetch" crossorigin>
+  <link rel="preload" href="data/racconto.json?v=32" as="fetch" crossorigin>
+  <link rel="preload" href="img/park/park.json?v=32" as="fetch" crossorigin>
+  <link rel="preload" href="img/sprites/manifest.json?v=32" as="fetch" crossorigin>
+  <script type="module" src="js/main.js?v=32"></script>
+  <script type="module" src="js/travel.js?v=32"></script>
 </head>
 <body>
   <canvas class="park" aria-hidden="true"></canvas>
@@ -103,7 +114,7 @@
        past the portal of all the works, to where the visit begins (js/threshold.js). -->
   <div class="threshold" id="threshold" tabindex="-1">
     <div class="threshold__scena">
-      <h1 class="threshold__name"><img class="threshold__mark" src="img/brand/athena-chiaro-512.webp" alt="" width="301" height="512"><span class="threshold__word">Athena</span><span class="threshold__by">di Federico Mascia</span><span class="threshold__carica" aria-hidden="true"><span></span></span></h1>
+      <h1 class="threshold__name"><img class="threshold__mark" src="img/brand/athena-chiaro-512.webp" alt="" width="301" height="512" fetchpriority="high"><span class="threshold__word">Athena</span><span class="threshold__by">di Federico Mascia</span><span class="threshold__carica" aria-hidden="true"><span></span></span></h1>
       <a class="threshold__targa threshold__lavori" href="veloce/">Tutti i lavori in una pagina</a>
       <button class="threshold__targa threshold__entra" type="button">Entra nel parco</button>
       <div class="threshold__piede">

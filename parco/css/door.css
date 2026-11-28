@@ -25,11 +25,6 @@
   display: none;
 }
 
-/* Until the park is drawn, the same sky of space in a gradient, so that the first frame is not a jump. */
-.threshold:not(.is-ready) {
-  background: linear-gradient(#232c6e 15%, #6a70bf 60%, #d9a7b5);
-}
-
 .threshold__scena {
   position: sticky;
   top: 0;
@@ -156,6 +151,7 @@ body:has(.threshold:not([hidden])) .travel {
   left: 50%;
   bottom: calc(var(--bottom) + 10px);
   display: flex;
+  visibility: visible;
   align-items: center;
   gap: 8px;
   pointer-events: auto;
