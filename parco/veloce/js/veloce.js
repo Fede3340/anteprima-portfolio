@@ -1,5 +1,6 @@
 import { catalogue } from '../../js/works.js';
 import { element, logo, reducedMotion } from '../../js/media.js';
+import { contacts, ways } from '../../js/rimandi.js';
 
 // The park seen flat: the same islands one under the other. Ground, clouds and the plaster of the
 // frames are the same everywhere; each island has its own hour and colour in the sky, its own corner
@@ -81,7 +82,7 @@ const WORLDS = {
   videogioco: { layout: 'quadro', head: 'end', statue: 0.36, things: [[['albero-doppio'], 0.06], [['albero-grande'], 0.17], [['fungo', 'cespuglio-2'], 0.56]], idle: 1 },
   marchi: { layout: 'muro', head: 'start', statue: 0.9, things: [[['aiuola'], 0.62], [['rose', 'fiore-1'], 0.74, 0.6]], idle: 1 },
   manifesti: { layout: 'fune', head: 'end', statue: 0.36, things: [[['bandiera'], 0.08], [['cipresso', 'albero-piccolo'], 0.54]] },
-  servizi: { layout: 'parole', head: 'start', statue: 0.94, things: [[['albero-grande'], 0.78], [['cespuglio-1'], 0.62]], idle: 0 },
+  servizi: { layout: 'vie', head: 'start', statue: 0.94, things: [[['albero-grande'], 0.78], [['cespuglio-1'], 0.62]], idle: 0 },
   google: { layout: 'corto', head: 'end', statue: 0.14, things: [[['tifa'], 0.3], [['erba-alta'], 0.36], [['megafono', 'bandiera'], 0.52]] },
   contatti: { layout: 'scrivimi', head: 'start', statue: 0.6, things: [[['cassetta-posta'], 0.46], [['panchina'], 0.76], [['albero-medio'], 0.95]], idle: 2 },
 };
@@ -311,20 +312,19 @@ function build(data, texts) {
     }, sections.length));
   }
 
-  // What I do: the places of the work in large letters, each a way to its island.
-  sections.push(island('servizi', texts.services.title, [element('ul', { className: 'parole' }, texts.services.items.map((item) => {
-    const way = element('a', { className: 'parola', href: `${page}#${item.stage}` }, [
-      element('span', { className: 'parola__punto', ariaHidden: 'true' }),
-      element('span', { textContent: item.title }),
-    ]);
-    way.style.setProperty('--dot', MOODS[item.stage]?.accent ?? MOODS.servizi.accent);
-    return element('li', {}, [way]);
-  }))], {}, sections.length));
+  // What I do: every island, by its sculpture and its name, each a way to it.
+  const line = texts.services.items.find((item) => item.stage === 'google')?.line;
+  sections.push(island('servizi', texts.services.title, [ways(data.chapters.map((chapter) => ({
+    title: chapter.title,
+    stage: chapter.id,
+    accent: MOODS[chapter.id].accent,
+    href: `${page}#${chapter.id}`,
+    line: chapter.id === 'google' ? line : undefined,
+  })), { lazy: true, className: 'vie--grandi' })], {}, sections.length));
 
   // The campaigns: the short film large in the middle, the card of the campaign beside it.
   const google = texts.google;
   const shop = works[google.work];
-  const line = texts.services.items.find((item) => item.stage === 'google')?.line;
   const film = campaigns ? campaigns.works.map((id) => works[id]) : [];
   sections.push(island('google', 'Campagne', [element('div', { className: 'campagna' }, [
     film.length ? list('corto', film, (item) => {
@@ -344,9 +344,7 @@ function build(data, texts) {
   // Contacts: one word, large, and the ways to write.
   sections.push(island('contatti', 'Contatti', [element('div', { className: 'scrivimi' }, [
     element('h3', { className: 'scrivimi__titolo', textContent: texts.contact.title }),
-    element('ul', { className: 'scrivimi__vie' }, texts.contact.links.map((item) => element('li', {}, [element('a', {
-      className: 'scrivimi__via', href: item.href, textContent: item.label, target: '_blank', rel: 'noopener',
-    })]))),
+    contacts(texts.contact.links, { className: 'contatti--grandi' }),
   ])], {}, sections.length));
 
   $('.pianta').append(...sections);
@@ -413,8 +411,8 @@ function wake(sections) {
     }
   }, { rootMargin: '0px 0px -8% 0px' });
   for (const section of sections) {
-    section.querySelectorAll('img[data-src], .cosa, video').forEach((node) => near.observe(node));
-    section.querySelectorAll('.isola__suolo, .opera, .parole li, .scrivimi > *').forEach((node) => arrive.observe(node));
+    section.querySelectorAll('img[data-src], .cosa, .via__sagoma, video').forEach((node) => near.observe(node));
+    section.querySelectorAll('.isola__suolo, .opera, .vie li, .scrivimi > *').forEach((node) => arrive.observe(node));
   }
 
   // The film plays, without sound, while it is in sight, unless motion is to be kept down.

@@ -1,0 +1,247 @@
+/* The ways to the islands and the ways to write (js/rimandi.js), the same in the park and in the
+   page of all the works: in a card of the park small, in the page large. */
+
+.vie,
+.contatti {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The ways to the islands: the sculpture of each island in its colour, standing on its shadow, and
+   the name beside it. */
+.vie,
+.card ul.vie {
+  --s: 44px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+
+.card :is(.vie, .contatti) li + li {
+  margin-top: 0;
+}
+
+.via {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.via:hover,
+.via:focus-visible {
+  background: rgb(0 23 80 / 0.06);
+}
+
+.via__figura {
+  position: relative;
+  flex: none;
+  width: var(--s);
+  height: calc(var(--s) * 1.1);
+}
+
+.via__figura::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -3px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 23 80 / 0.22), transparent);
+}
+
+/* The plaster picture multiplied by the colour of its island and cut out by itself. */
+.via__sagoma {
+  --tinta: color-mix(in srgb, var(--accent) 55%, #fff);
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background-image: linear-gradient(var(--tinta), var(--tinta)), var(--src, none);
+  background-position: center, center bottom;
+  background-size: 100% 100%, contain;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--src, linear-gradient(transparent, transparent)) center bottom / contain no-repeat;
+  mask: var(--src, linear-gradient(transparent, transparent)) center bottom / contain no-repeat;
+  transition: transform 0.4s var(--ease);
+}
+
+.via:is(:hover, :focus-visible) .via__sagoma {
+  transform: translateY(-4px);
+}
+
+.via__testo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.via__nome {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+.via__riga {
+  margin-top: 2px;
+  font-size: var(--small);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+/* The line of a way takes the whole width of the card. */
+.vie li:has(.via__riga) {
+  grid-column: 1 / -1;
+}
+
+/* Large, in the page: the names in display size, the sculptures beside them; two columns set off
+   from each other on a wide screen, like the stones of a path. */
+.vie--grandi {
+  --s: 72px;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 6px;
+}
+
+.vie--grandi .via {
+  gap: 18px;
+  padding: 8px 14px 8px 6px;
+}
+
+.vie--grandi .via__nome {
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3rem);
+  line-height: 1.25;
+}
+
+.vie--grandi .via__riga {
+  max-width: 24em;
+  margin-top: 6px;
+}
+
+.vie--grandi li:has(.via__riga) {
+  grid-column: auto;
+}
+
+@media (min-width: 1024px) {
+  .vie--grandi {
+    --s: 104px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 6%;
+    row-gap: 18px;
+    padding-bottom: 56px;
+  }
+
+  .vie--grandi li:nth-child(even) {
+    translate: 0 56px;
+  }
+}
+
+/* The ways to write: each with its sign, in one line in the colour of the text. */
+.contatti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.contatto {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.contatto__segno {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.contatto__segno svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The page a way opens, over it while the pointer is on it; never on a phone. */
+.contatto__anteprima {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  width: 280px;
+  max-width: none;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 18px 40px -16px rgb(0 23 80 / 0.5);
+  opacity: 0;
+  translate: -50% 8px;
+  pointer-events: none;
+  transition: opacity 0.3s ease, translate 0.4s var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contatto:is(:hover, :focus-visible) .contatto__anteprima {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+@media (hover: none) {
+  .contatto__anteprima {
+    display: none;
+  }
+}
+
+/* Large, in the page: the ways in display size, underlined in the colour of the island. */
+.contatti--grandi {
+  justify-content: center;
+  gap: 8px 36px;
+}
+
+.contatti--grandi .contatto {
+  gap: 0.4em;
+  padding: 6px 0;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1.1rem + 1.2vw, 2.25rem);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.contatti--grandi .contatto__segno {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.contatti--grandi .contatto__nome {
+  text-decoration-line: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .via__sagoma,
+  .contatto__anteprima {
+    transition: opacity 0.3s ease;
+  }
+
+  .via:is(:hover, :focus-visible) .via__sagoma {
+    transform: none;
+  }
+}

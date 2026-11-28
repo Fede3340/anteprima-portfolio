@@ -723,8 +723,8 @@ html.veloce:has(.story:not([hidden])) {
   transform: translateY(-6px);
 }
 
-/* What I do and Contacts: the words come in from the side, one after the other. */
-.parole li,
+/* What I do and Contacts: the ways come in from the side, one after the other. */
+.vie li,
 .scrivimi > * {
   opacity: 0;
   transform: translateX(-28px);
@@ -736,47 +736,9 @@ html.veloce:has(.story:not([hidden])) {
   transform: translateY(24px);
 }
 
-:is(.parole li, .scrivimi > *).is-in {
+:is(.vie li, .scrivimi > *).is-in {
   opacity: 1;
   transform: none;
-}
-
-/* What I do: the places of the work in large letters, each with the colour of its island. */
-.parole {
-  margin: 0;
-  padding: 0 4px;
-  list-style: none;
-}
-
-.parola {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.36em;
-  padding: 2px 0;
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 1.3rem + 4vw, 4.75rem);
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.2;
-  text-decoration: none;
-}
-
-.parola__punto {
-  flex: none;
-  align-self: flex-start;
-  margin-top: 0.46em;
-  width: 0.3em;
-  height: 0.3em;
-  border-radius: 50%;
-  background: var(--dot);
-  box-shadow: 0 0 0 2px var(--ink);
-}
-
-.parola:hover span:last-child,
-.parola:focus-visible span:last-child {
-  text-decoration: underline;
-  text-decoration-thickness: 0.06em;
-  text-underline-offset: 0.14em;
 }
 
 /* The campaigns: the short film, upright as it was made for the phone, with the card beside it. */
@@ -832,27 +794,6 @@ html.veloce:has(.story:not([hidden])) {
   font-weight: 500;
   letter-spacing: 0;
   line-height: 1.25;
-}
-
-.scrivimi__vie {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 28px;
-  list-style: none;
-}
-
-.scrivimi__via {
-  display: inline-block;
-  padding: 6px 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.375rem, 1.1rem + 1.2vw, 2.25rem);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-decoration-line: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 0.12em;
-  text-underline-offset: 0.2em;
 }
 
 /* The stones of the path to the next island, peach as in the park. */
@@ -1055,10 +996,6 @@ html.veloce:has(.story:not([hidden])) {
     right: -20px;
   }
 
-  .parole {
-    padding: 0 6%;
-  }
-
   .campagna {
     flex-direction: row;
     justify-content: center;
@@ -1087,7 +1024,7 @@ html.veloce:has(.story:not([hidden])) {
   .opera,
   .opera__cornice,
   .opera__mollette,
-  .parole li,
+  .vie li,
   .scrivimi > * {
     transform: none !important;
     transition: opacity 0.3s ease;
