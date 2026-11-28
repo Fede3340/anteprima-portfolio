@@ -4994,7 +4994,7 @@
         },
         {
           "h": "Dove si vede",
-          "p": "Gli stessi quattro compiti ora chiedono 97 tasti, e i punti in cui il gesto abituale sbaglia sono scesi da 10 a 5. Sopra ogni colonna degli ordini c’è una casella rosa che filtra mentre si scrive. Le distinte si aprono subito anche con migliaia di ordini, perché il programma costruisce solo le righe che si vedono."
+          "p": "Gli stessi quattro compiti ora chiedono 97 tasti, e i punti in cui il gesto abituale sbaglia sono scesi da 10 a 5. Sopra le colonne degli ordini i filtri sono chip: se ne sceglie uno e restano solo le righe che servono. Le distinte si aprono subito anche con migliaia di ordini, perché il programma costruisce solo le righe che si vedono."
         }
       ],
       "study": [
@@ -5004,43 +5004,38 @@
         },
         {
           "title": "La struttura",
-          "p": "Tre posti fanno quasi tutto il lavoro: la pagina dell’ordine, gli ordini inseriti, le distinte. La pagina dell’ordine sta intera su uno schermo da 1366 per 768, anche mentre si corregge. Nelle distinte i fogli da stampare stanno in una fascia in alto, e sotto ogni ordine ci sono le sue zanzariere."
+          "p": "Tre posti fanno quasi tutto il lavoro: la pagina dell’ordine, gli ordini inseriti, le distinte. La pagina dell’ordine sta intera in una schermata, anche mentre si corregge: a sinistra si scrive, a destra il riepilogo cresce col totale sempre in vista. Nelle distinte i fogli da stampare stanno in una fascia in alto, e sotto ogni ordine ci sono le sue zanzariere."
         },
         {
           "title": "Il sistema",
-          "p": "Ogni scritta ha almeno 4,5:1 sul suo fondo, e una prova automatica lo controlla colore per colore. L’arancio fa 2,94:1 sul bianco, quindi resta per bordi e pallini. Le caselle per filtrare gli ordini sono rosa e stanno sopra ogni colonna.",
+          "p": "I colori sono quelli di questo sito: blu notte per la colonna delle sezioni e per il totale, azzurro per le azioni e i filtri scelti, tre tinte chiare per dire a che punto è un ordine. Ogni scritta ha almeno 4,5:1 sul suo fondo: il grigio dei testi secondari, il più chiaro, fa 5,97:1 sul fondo della finestra.",
           "palette": [
             {
-              "name": "Fondo",
-              "hex": "#f4f6f8"
+              "name": "Notte",
+              "hex": "#001750"
             },
             {
-              "name": "Testo",
-              "hex": "#1b1f25"
+              "name": "Duna",
+              "hex": "#2a5082"
             },
             {
-              "name": "Blu",
-              "hex": "#1d4f91"
+              "name": "Cielo",
+              "hex": "#95c8ee"
             },
             {
-              "name": "Rosa dei filtri",
-              "hex": "#fce4ec"
+              "name": "Carta",
+              "hex": "#eef0f3"
             },
             {
-              "name": "Arancio",
-              "hex": "#d98200"
+              "name": "Pesca",
+              "hex": "#fde3d3"
             }
           ],
           "type": [
             {
-              "role": "Titoli e testi",
-              "family": "Segoe UI Variable",
-              "note": "il carattere di Windows; testo a 15, mai sotto 13"
-            },
-            {
-              "role": "Codici",
-              "family": "Cascadia Mono",
-              "note": "spaziatura fissa"
+              "role": "Titoli, testi e cifre",
+              "family": "Schibsted Grotesk",
+              "note": "un carattere solo; titoli a 38, testo a 16"
             }
           ]
         }
@@ -5053,7 +5048,7 @@
             {
               "kind": "text",
               "title": "Per chi",
-              "p": "Chi lavora in ufficio fa preventivi, ordini, distinte di taglio, etichette e documenti di trasporto con un programma solo, su uno schermo da 1366 per 768. Prima di disegnarlo ho provato il lavoro con i suoi occhi, un compito alla volta."
+              "p": "Chi lavora in ufficio fa preventivi, ordini, distinte di taglio, etichette e documenti di trasporto con un programma solo. Prima di disegnarlo ho provato il lavoro con i suoi occhi, un compito alla volta."
             },
             {
               "kind": "text",
@@ -5066,12 +5061,12 @@
                 {
                   "i": 0,
                   "box": [
-                    0,
-                    0.1,
-                    0.7,
-                    0.55
+                    0.14,
+                    0.22,
+                    0.5,
+                    0.5
                   ],
-                  "caption": "La pagina dell’ordine: modello, misure, colore"
+                  "caption": "La pagina dell’ordine: tipo, misure, colore"
                 }
               ]
             }
@@ -5091,12 +5086,12 @@
                 {
                   "i": 2,
                   "box": [
-                    0,
-                    0,
-                    0.6,
-                    0.25
+                    0.1,
+                    0.27,
+                    0.7,
+                    0.2
                   ],
-                  "caption": "I cinque fogli da stampare, in una fascia in alto"
+                  "caption": "I cinque fogli da stampare, in una fila in alto"
                 }
               ]
             }
@@ -5109,35 +5104,35 @@
             {
               "kind": "text",
               "title": "La struttura",
-              "p": "Tre posti fanno quasi tutto il lavoro: la pagina dell’ordine, gli ordini inseriti, le distinte. La pagina dell’ordine sta intera su uno schermo da 1366 per 768, anche mentre si corregge. Nelle distinte i fogli da stampare stanno in una fascia in alto, e sotto ogni ordine ci sono le sue zanzariere."
+              "p": "Tre posti fanno quasi tutto il lavoro: la pagina dell’ordine, gli ordini inseriti, le distinte. La pagina dell’ordine sta intera in una schermata, anche mentre si corregge: a sinistra si scrive, a destra il riepilogo cresce col totale sempre in vista. Nelle distinte i fogli da stampare stanno in una fascia in alto, e sotto ogni ordine ci sono le sue zanzariere."
             },
             {
               "kind": "text",
               "title": "Il sistema",
-              "p": "Ogni scritta ha almeno 4,5:1 sul suo fondo, e una prova automatica lo controlla colore per colore. L’arancio fa 2,94:1 sul bianco, quindi resta per bordi e pallini. Le caselle per filtrare gli ordini sono rosa e stanno sopra ogni colonna."
+              "p": "I colori sono quelli di questo sito: blu notte per la colonna delle sezioni e per il totale, azzurro per le azioni e i filtri scelti, tre tinte chiare per dire a che punto è un ordine. Ogni scritta ha almeno 4,5:1 sul suo fondo: il grigio dei testi secondari, il più chiaro, fa 5,97:1 sul fondo della finestra."
             },
             {
               "kind": "palette",
               "items": [
                 {
-                  "name": "Fondo",
-                  "hex": "#f4f6f8"
+                  "name": "Notte",
+                  "hex": "#001750"
                 },
                 {
-                  "name": "Testo",
-                  "hex": "#1b1f25"
+                  "name": "Duna",
+                  "hex": "#2a5082"
                 },
                 {
-                  "name": "Blu",
-                  "hex": "#1d4f91"
+                  "name": "Cielo",
+                  "hex": "#95c8ee"
                 },
                 {
-                  "name": "Rosa dei filtri",
-                  "hex": "#fce4ec"
+                  "name": "Carta",
+                  "hex": "#eef0f3"
                 },
                 {
-                  "name": "Arancio",
-                  "hex": "#d98200"
+                  "name": "Pesca",
+                  "hex": "#fde3d3"
                 }
               ]
             },
@@ -5145,14 +5140,9 @@
               "kind": "type",
               "items": [
                 {
-                  "role": "Titoli e testi",
-                  "family": "Segoe UI Variable",
-                  "note": "il carattere di Windows; testo a 15, mai sotto 13"
-                },
-                {
-                  "role": "Codici",
-                  "family": "Cascadia Mono",
-                  "note": "spaziatura fissa"
+                  "role": "Titoli, testi e cifre",
+                  "family": "Schibsted Grotesk",
+                  "note": "un carattere solo; titoli a 38, testo a 16"
                 }
               ]
             },
@@ -5172,7 +5162,7 @@
           "blocks": [
             {
               "kind": "text",
-              "p": "Gli stessi quattro compiti ora chiedono 97 tasti, e i punti in cui il gesto abituale sbaglia sono scesi da 10 a 5. Sopra ogni colonna degli ordini c’è una casella rosa che filtra mentre si scrive. Le distinte si aprono subito anche con migliaia di ordini, perché il programma costruisce solo le righe che si vedono."
+              "p": "Gli stessi quattro compiti ora chiedono 97 tasti, e i punti in cui il gesto abituale sbaglia sono scesi da 10 a 5. Sopra le colonne degli ordini i filtri sono chip: se ne sceglie uno e restano solo le righe che servono. Le distinte si aprono subito anche con migliaia di ordini, perché il programma costruisce solo le righe che si vedono."
             },
             {
               "kind": "facts",
@@ -5197,35 +5187,35 @@
         "srcThumb": "media/works/zanzanext/cover-240.webp",
         "w": 1920,
         "h": 1200,
-        "alt": "La pagina dell’ordine di ZanzaNext: modello, misure, colore e, a destra, le zanzariere già inserite col totale"
+        "alt": "La finestra di ZanzaNext sulla pagina dell’ordine: a sinistra tipo, misure e colore, a destra il riepilogo delle zanzariere; accanto, ingrandito, il totale con i bottoni per salvare"
       },
       "gallery": [
         {
           "src": "media/works/zanzanext/01-1146.webp",
           "w": 1146,
           "h": 768,
-          "alt": "La pagina dell’ordine: modello, misure, colore, comando e l’elenco delle zanzariere col totale del documento",
+          "alt": "La pagina dell’ordine in una schermata: le misure in grande, i colori come campioni tondi e il riepilogo che cresce col totale in fondo",
           "caption": ""
         },
         {
           "src": "media/works/zanzanext/02-1146.webp",
           "w": 1146,
           "h": 768,
-          "alt": "La scheda «Ordini inseriti» con cinque righe, una scelta, e sopra ogni colonna la casella rosa per filtrare",
+          "alt": "Gli ordini come elenco, con i filtri a chip sopra le colonne; accanto, ingranditi, i chip «Tutti i clienti» e «Ogni città»",
           "caption": ""
         },
         {
           "src": "media/works/zanzanext/03-1146.webp",
           "w": 1146,
           "h": 768,
-          "alt": "Le Distinte: in alto i cinque fogli da stampare, sotto gli ordini con le loro zanzariere",
+          "alt": "Le distinte: in alto la fila dei fogli da stampare in miniatura, sotto gli ordini raggruppati per cliente; accanto, ingranditi, i fogli del taglio",
           "caption": ""
         },
         {
           "src": "media/works/zanzanext/04-1366.webp",
           "w": 1366,
           "h": 768,
-          "alt": "Le Distinte nella finestra intera: a sinistra le voci del programma, in alto i fogli da stampare, sotto le distinte divise per cliente e ordine",
+          "alt": "Due finestre una sopra l’altra: l’elenco degli ordini e le distinte con i fogli da stampare",
           "caption": ""
         }
       ],
