@@ -1,5 +1,5 @@
 // How the visitor moves. «Avanti» (main.js) is the one action for whoever does not want to think.
-// On a computer the look is the mouse's, as in a game: a click on the scene takes the pointer (pointer
+// On a computer the look is the mouse's, as in a game: a press on the scene, click or drag, takes the pointer (pointer
 // lock) and from then on the look turns one to one with the mouse's movement, nothing more, no drift;
 // a click goes where the middle of the screen points (main.js). Esc or Q gives the pointer back for the
 // buttons; another click on the scene takes it again. Where the lock is refused, dragging with the mouse
@@ -8,8 +8,8 @@
 // walks ahead. The wheel walks along the look (world.js). Keys: W and S or the up and down arrows walk,
 // A and D step sideways, the side arrows turn, Shift held runs.
 const DRAG = { mouse: 0.0035, touch: 0.00225 };
-// The mouse's look: about 0.11 degrees for each unit of its movement.
-const AIM = (0.11 * Math.PI) / 180;
+// The mouse's look: about 0.05 degrees for each unit of its movement.
+const AIM = (0.05 * Math.PI) / 180;
 // Turning with the keys: up to 90 degrees a second within a third of a second, stopped at once.
 const TURN = Math.PI / 2;
 const TURN_RISE = 0.3;
@@ -101,6 +101,9 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep,
     }
     press = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, t: event.timeStamp, moved: false, holding: false, look: DRAG[event.pointerType] ?? DRAG.mouse, mouse: event.pointerType === 'mouse' };
     surface.setPointerCapture(event.pointerId);
+    // A mouse pressed on the scene takes the pointer at once, click or drag alike: that press does not walk.
+    press.took = press.mouse && fine && !refused && allowed;
+    if (press.took) lock();
     // A finger held still in the lower part of the screen walks ahead.
     if (event.pointerType !== 'mouse' && event.clientY > innerHeight * LOWER) {
       holdTimer = setTimeout(() => {
@@ -115,8 +118,6 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep,
     if (!press || press.aimed || !event.isPrimary || press.holding) return;
     if (!press.moved && Math.hypot(event.clientX - press.x, event.clientY - press.y) < SLOP) return;
     press.moved = true;
-    // A mouse with the lock to hand does not drag the look: its click takes the pointer.
-    if (press.mouse && fine && !refused) return;
     onLook(-(event.clientX - press.lastX) * press.look, (event.clientY - press.lastY) * press.look, 'drag');
     press.lastX = event.clientX;
     press.lastY = event.clientY;
@@ -137,9 +138,8 @@ export function createControls(surface, { onLook, onTap, onJump, onHold, onStep,
     else if (press.moved) {
       // A quick swipe up or down takes a stop; any other drag leaves the look where it is.
       if (!press.mouse && Math.abs(dy) > SWIPE && Math.abs(dy) > Math.abs(dx) * 1.5 && quick < SWIPE_TIME) onStep(dy < 0 ? 1 : -1);
-    } else if (quick < TAP_TIME && event.type === 'pointerup') {
-      if (press.mouse && fine && !refused && allowed) lock();
-      else if (event.pointerType !== 'mouse' && event.timeStamp - lastTap < DOUBLE_TAP) {
+    } else if (quick < TAP_TIME && event.type === 'pointerup' && !press.took) {
+      if (event.pointerType !== 'mouse' && event.timeStamp - lastTap < DOUBLE_TAP) {
         lastTap = 0;
         onJump();
       } else {

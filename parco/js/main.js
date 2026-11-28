@@ -386,6 +386,9 @@ function build(texts, pictures, sprites, eyes) {
   // the sky its own label stays (below).
   let frame = 0;
   let overName = false;
+  // What is written in the park (a name, a card's way, a contact) under a point of the screen: with the
+  // pointer taken, the middle of the screen clicks it as the hand would.
+  const written = (x, y) => document.elementsFromPoint(x, y).find((node) => node.closest('.anchors') && node.matches('button, a, [data-zone]'));
   const point = () => {
     const at = world.controls.pointer();
     if (!at || world.rig.mode !== 'walk') {
@@ -394,6 +397,12 @@ function build(texts, pictures, sprites, eyes) {
       return;
     }
     if (frame++ % 3) return;
+    const text = world.controls.locked() && written(at.x, at.y);
+    if (text) {
+      ring.visible = false;
+      say(`${verb()}: ${text.textContent.trim()}`);
+      return;
+    }
     const { work, thing, ground } = pick(at.x, at.y);
     $('.park').classList.toggle('is-over', Boolean(work || thing));
     const goal = ground && reach(ground);
@@ -407,8 +416,19 @@ function build(texts, pictures, sprites, eyes) {
   };
 
   let goal;
+  // With the pointer free, the hand held at the left or right edge of the scene turns the look that
+  // way, faster the nearer the edge, and stops as soon as it leaves the band: 900 units of the mouse's
+  // movement a second at the very edge, about 45 degrees.
+  const EDGE = 0.08;
+  const EDGE_PACE = 900;
   world.add({
-    update() {
+    update(dt) {
+      const hand = !world.controls.locked() && world.rig.mode === 'walk' && world.controls.pointer();
+      if (hand) {
+        const side = hand.x / innerWidth;
+        const push = side < EDGE ? side / EDGE - 1 : side > 1 - EDGE ? (side - 1) / EDGE + 1 : 0;
+        if (push) world.controls.aim(push * EDGE_PACE * dt, 0);
+      }
       if (goal && !world.state.route.length) goal = undefined;
       goalRing.visible = Boolean(goal);
       if (goal) goalRing.position.set(goal.x, goal.y + 0.05, goal.z);
@@ -465,7 +485,7 @@ function build(texts, pictures, sprites, eyes) {
   // What one can always do, said always, over the bar: on a phone where to tap, on a computer how to
   // look round and walk.
   const GUIDE = {
-    free: world.controls.aims() ? 'Clicca sulla scena per guardarti intorno col mouse · W A S D per camminare · Maiusc per correre' : 'Clicca e trascina per guardarti intorno · W A S D per camminare · Maiusc per correre',
+    free: world.controls.aims() ? 'Clicca sulla scena per guardare col mouse, oppure porta il puntatore al bordo per girare · W A S D per camminare · Maiusc per correre' : 'Clicca e trascina per guardarti intorno · W A S D per camminare · Maiusc per correre',
     aiming: 'Muovi il mouse per guardare · Clicca per andare · Esc o Q per usare i pulsanti',
     touch: 'Tocca dove vuoi andare · Trascina per guardarti intorno',
   };
@@ -519,6 +539,8 @@ function build(texts, pictures, sprites, eyes) {
     tap(x, y) {
       if (world.rig.mode !== 'walk') return;
       hint.classList.add('is-gone');
+      const text = world.controls.locked() && written(x, y);
+      if (text) return text.click();
       // On the way somewhere (a click or «Avanti»), a click stops there, and does nothing else.
       if (world.state.route.length) {
         world.stop();
