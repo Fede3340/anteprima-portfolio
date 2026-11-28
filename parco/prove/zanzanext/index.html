@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZanzaNext</title>
+<meta name="description" content="ZanzaNext, il programma per chi vende zanzariere su misura: preventivi, ordini, distinte di taglio, etichette e documenti di trasporto.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage">
+<div class="app" data-app>
+  <aside class="side">
+    <p class="brand">Zanza<span>Next</span></p>
+    <nav class="nav" aria-label="Sezioni">
+      <button type="button" data-go="ordine" aria-current="page">Nuovo ordine <kbd>F2</kbd></button>
+      <button type="button" data-go="ordini">Ordini inseriti</button>
+      <button type="button" data-go="distinte">Distinte</button>
+      <button type="button" data-go="ordini">Preventivi</button>
+      <button type="button" data-go="ordini">Clienti</button>
+    </nav>
+    <p class="side-foot">Archivio sul computer dell'ufficio</p>
+  </aside>
+
+  <!-- La pagina dell'ordine: tutto su uno schermo, anche mentre si corregge -->
+  <main class="view" data-view="ordine">
+    <header class="head">
+      <h1>Distinta N. 1 · dentro: Cliente 104 (4 ordini)</h1>
+      <p>Stai modificando gli ordini 3-4 di Cliente 104</p>
+    </header>
+    <div class="order">
+      <section class="form">
+        <div class="row"><span class="lab">Questa zanzariera è:</span>
+          <label class="radio"><input type="radio" name="tipo" checked> Nuova</label>
+          <label class="radio"><input type="radio" name="tipo"> Cambio rete <small>(solo la rete, niente telaio)</small></label></div>
+        <div class="row"><span class="lab">Modello</span><b class="code">LATERALE A MOLLA (S)</b><button type="button" class="btn">Scegli un altro modello</button><span class="badge">PRODUZIONE</span></div>
+        <div class="row"><span class="lab">Misura</span><button type="button" class="btn"><b>F</b> misura finita</button><button type="button" class="btn on"><b>S</b> misura del foro</button></div>
+        <hr>
+        <p class="lab block">Misure</p>
+        <div class="grid3">
+          <label>Larghezza (lato del cassonetto)<span class="field"><input inputmode="numeric" data-w value="120"><em>cm</em></span></label>
+          <label>Altezza<span class="field"><input inputmode="numeric" data-h value="160"><em>cm</em></span></label>
+          <label class="small">Quantità<span class="field"><input inputmode="numeric" data-q value="1" class="right"><em>pz</em></span></label>
+        </div>
+        <hr>
+        <div class="row"><span class="lab">Colore</span><b class="blue">BIANCO</b>
+          <button type="button" class="btn on">STANDARD (3)</button><button type="button" class="btn">LEGNO (6)</button><button type="button" class="btn">METALLIZZATI (4)</button></div>
+        <div class="row swatches">
+          <button type="button" class="btn sw" data-colore="AVORIO"><i style="background:#efe6cf"></i>AVORIO</button>
+          <button type="button" class="btn sw on" data-colore="BIANCO"><i style="background:#fff"></i>BIANCO</button>
+          <button type="button" class="btn sw" data-colore="MARRONE"><i style="background:#6b4a33"></i>MARRONE</button>
+        </div>
+        <div class="row"><span class="lab">Comando &amp; Optional</span><small>Doppia guida</small></div>
+        <div class="grid3">
+          <label>Comando<select><option>A molla</option><option>A catenella</option></select></label>
+          <label>Optional<select><option>-</option><option>Doppia guida</option></select></label>
+          <label>Ubicazione<select><option>-</option><option>Cucina</option><option>Camera</option></select></label>
+        </div>
+        <label class="notes">Note libere<textarea rows="1"></textarea></label>
+        <div class="sums">
+          <div><span>m² REALI</span><b data-m2>1,92</b></div><div><span>m² FATT.</span><b data-mf>1,92</b></div><div><span>€/m²</span><b>68,00</b></div>
+          <div><span>IMPONIBILE, IVA ESCLUSA</span><b data-imp>130,56 €</b></div><div><span>TOTALE ZANZARIERA, IVA COMPRESA</span><b class="blue" data-tot>159,28 €</b></div>
+        </div>
+        <div class="row"><button type="button" class="btn primary" data-add>Aggiungi zanzariera <kbd>Ctrl+Invio</kbd></button><button type="button" class="btn">Svuota i campi <kbd>Esc</kbd></button></div>
+      </section>
+      <section class="side-list">
+        <h2>Zanzariere di Cliente 104</h2>
+        <div class="tabs small"><button type="button" class="on">Elenco</button><button type="button">Vista alluminio</button><button type="button">Vista reti</button></div>
+        <div class="row"><button type="button" class="btn">Duplica zanzariera</button><button type="button" class="btn danger">Elimina zanzariera</button></div>
+        <button type="button" class="btn">Correggi la A di LATERALE A MOLLA (S)</button>
+        <p class="meta"><span data-count>5 zanzariere</span><span>Prezzi IVA compresa</span></p>
+        <p class="group blue">LATERALE A MOLLA (S) · BIANCO</p>
+        <ol class="items" data-items>
+          <li><i>A</i><span>LATERALE A MOLLA (S)<small>100×150 · BIANCO</small></span><b>124,44 €</b></li>
+          <li><i>B</i><span>LATERALE A MOLLA (S)<small>80×140 · BIANCO</small></span><b>93,07 €</b></li>
+          <li><i>C</i><span>LATERALE A MOLLA (S)<small>120×160 · BIANCO</small></span><b>159,28 €</b></li>
+          <li><i>D</i><span>VERTICALE A CATENELLA (S)<small>60×120 · AVORIO</small></span><b>72,60 €</b></li>
+          <li><i>E</i><span>VERTICALE A CATENELLA (S)<small>90×145 · AVORIO</small></span><b>105,27 €</b></li>
+        </ol>
+        <p class="lab block">Documenti per il cliente</p>
+        <button type="button" class="btn wide">Stampa la conferma d'ordine</button>
+        <button type="button" class="btn wide">Crea il file PDF della conferma d'ordine</button>
+        <p class="meta">Salvato nella distinta N. 1</p>
+        <p class="doc"><span>TOTALE DOCUMENTO, IVA COMPRESA</span><b data-doc>554,66 €</b></p>
+      </section>
+    </div>
+    <footer class="foot"><button type="button" class="btn">Azzera tutto per nuovo cliente <kbd>F2</kbd></button><button type="button" class="btn primary">Salva le modifiche (distinta N. 1)</button></footer>
+  </main>
+
+  <!-- Gli ordini inseriti: una riga per zanzariera, i filtri rosa sopra ogni colonna -->
+  <main class="view" data-view="ordini" hidden>
+    <div class="tabs"><button type="button" data-go="distinte">Distinte</button><button type="button" class="on">Ordini inseriti</button><button type="button">Preventivi in attesa (2)</button></div>
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="list" data-list>
+          <thead>
+            <tr><th>Riferimento</th><th>Cliente</th><th>Numero</th><th>Lettera</th><th>Data</th><th class="right">Quantità</th><th>Modello</th><th>Colore</th><th class="right">Importo lordo</th></tr>
+            <tr class="filters">
+              <td><input aria-label="Filtra per riferimento" data-f="0"></td><td><input aria-label="Filtra per cliente" data-f="1"></td><td><input aria-label="Filtra per numero" data-f="2"></td><td><input aria-label="Filtra per lettera" data-f="3"></td>
+              <td><input aria-label="Filtra per data" data-f="4"></td><td><input aria-label="Filtra per quantità" data-f="5"></td><td><input aria-label="Filtra per modello" data-f="6"></td><td><input aria-label="Filtra per colore" data-f="7"></td><td><input aria-label="Filtra per importo" data-f="8"></td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Iglesias</td><td>Cliente 104</td><td>1</td><td>A</td><td>16/11</td><td class="right">1</td><td>LATERALE A MOLLA (S)</td><td>BIANCO</td><td class="right">124,44 €</td></tr>
+            <tr class="sel"><td>Iglesias</td><td>Cliente 104</td><td>1</td><td>B</td><td>16/11</td><td class="right">1</td><td>LATERALE A MOLLA (S)</td><td>BIANCO</td><td class="right">93,07 €</td></tr>
+            <tr><td>Iglesias</td><td>Cliente 104</td><td>1</td><td>C</td><td>16/11</td><td class="right">1</td><td>LATERALE A MOLLA (S)</td><td>BIANCO</td><td class="right">159,28 €</td></tr>
+            <tr><td>Carbonia</td><td>Cliente 117</td><td>2</td><td>A</td><td>16/11</td><td class="right">2</td><td>VERTICALE A CATENELLA (F)</td><td>AVORIO</td><td class="right">186,20 €</td></tr>
+            <tr><td>Oristano</td><td>Cliente 121</td><td>3</td><td>A</td><td>13/11</td><td class="right">1</td><td>LATERALE A MOLLA (F)</td><td>MARRONE</td><td class="right">118,90 €</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="row filters-foot"><label>A Ordine<input></label><label>A Data<input></label><label class="check"><input type="checkbox"> Mostra anche gli anni precedenti</label></div>
+      <div class="row between"><span class="row"><button type="button" class="btn" data-clear>Azzera filtri</button><span class="meta" data-sum></span></span><span class="row"><button type="button" class="btn">Modifica</button><button type="button" class="btn">Etichetta singola</button></span></div>
+    </div>
+  </main>
+
+  <!-- Le distinte: i fogli da stampare in una fascia in alto, sotto ogni ordine le sue zanzariere -->
+  <main class="view" data-view="distinte" hidden>
+    <div class="tabs"><button type="button" class="on">Distinte</button><button type="button" data-go="ordini">Ordini inseriti</button><button type="button">Preventivi in attesa (2)</button></div>
+    <div class="panel">
+      <section class="print">
+        <div><p class="lab">Stampa tutti gli ordini della distinta N. 3</p>
+          <div class="row"><button type="button" class="btn sheet">Distinta alluminio</button><button type="button" class="btn sheet">Distinta reti</button><button type="button" class="btn sheet">Distinta MQ</button><button type="button" class="btn sheet">Etichette</button><button type="button" class="btn sheet">Distinta colori</button></div></div>
+        <div class="print-side"><button type="button" class="btn">Stampa solo alcuni ordini…</button><button type="button" class="btn">Vedi le etichette</button><small>3 etichette, 0 escluse</small></div>
+      </section>
+      <div class="row"><button type="button" class="btn" disabled>Modifica gli ordini di un cliente</button><button type="button" class="btn" disabled>Prepara il DDT di un cliente</button><small>Scegli prima un ordine nell'elenco</small></div>
+      <div class="row"><button type="button" class="btn" disabled>Togli gli ordini di un cliente da questa distinta</button><button type="button" class="btn danger">Elimina ordini…</button></div>
+      <div class="dist">
+        <div class="dist-head"><span>Ordine</span><span>Modello e colore</span><span>Riferimento</span><span>Stato</span><span>Zanzariere</span></div>
+        <div class="dist-body">
+          <p class="d-title">DISTINTA N. 3 · 16/11 · 2 clienti · 2 ordini</p>
+          <p class="d-client">Cliente 104 <small>· 1 ordine</small></p>
+          <div class="d-order"><span>6</span><span>LATERALE A MOLLA (S) · BIANCO</span><span>Iglesias</span><span>Da produrre</span><span>2</span></div>
+          <div class="d-line"><span>A</span><span>1 pezzo</span><span>110×150</span><span>Doppia guida</span><span>1,65 m²</span><span>98,40 € IVA compresa</span></div>
+          <div class="d-line"><span>B</span><span>1 pezzo</span><span>70×130</span><span>Doppia guida</span><span>1,50 m²</span><span>89,50 € IVA compresa</span></div>
+          <p class="d-client">Cliente 117 <small>· 1 ordine</small></p>
+          <div class="d-order"><span>7</span><span>VERTICALE A CATENELLA (S) · AVORIO</span><span>Carbonia</span><span>Da produrre</span><span>1</span></div>
+          <div class="d-line"><span>A</span><span>1 pezzo</span><span>100×140</span><span>Doppia guida</span><span>1,50 m²</span><span>91,20 € IVA compresa</span></div>
+          <p class="d-title">DISTINTA N. 2 · 13/11 · 1 cliente · 1 ordine</p>
+          <p class="d-client">Cliente 121 <small>· 1 ordine</small></p>
+          <div class="d-order"><span>3</span><span>LATERALE A MOLLA (S) · MARRONE</span><span>Oristano</span><span>Da produrre</span><span>2</span></div>
+          <div class="d-line"><span>A</span><span>1 pezzo</span><span>90×145</span><span>Doppia guida</span><span>1,50 m²</span><span>96,30 € IVA compresa</span></div>
+          <div class="d-line"><span>B</span><span>1 pezzo</span><span>60×120</span><span>Doppia guida</span><span>1,50 m²</span><span>88,10 € IVA compresa</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

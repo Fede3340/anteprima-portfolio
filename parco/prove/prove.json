@@ -62,5 +62,9 @@
   {
     "id": "pippi-corto",
     "path": "prove/pippi-corto/"
+  },
+  {
+    "id": "zanzanext",
+    "path": "prove/zanzanext/"
   }
 ]

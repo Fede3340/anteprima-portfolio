@@ -4977,30 +4977,30 @@
       "tag": "",
       "year": "2026",
       "place": "",
-      "line": "Programma per Windows con cui la segreteria di un’azienda di zanzariere fa preventivi, ordini, distinte di taglio, etichette e documenti di trasporto.",
+      "line": "Programma per Windows per chi vende zanzariere su misura: preventivi, ordini, distinte di taglio, etichette e documenti di trasporto.",
       "facts": [
-        "Consegnato il 17 novembre 2026.",
-        "Con 1.800 ordini la pagina delle Distinte ci metteva 11,9 secondi ad aprirsi: dopo la correzione ne bastano circa 0,3.",
-        "Al primo avvio porta dentro le 50.466 righe dello storico ordini del programma di prima."
+        "Quattro compiti veri contati prima e dopo: da 103 a 97 tasti, e da 10 a 5 i punti in cui il gesto abituale dava un risultato sbagliato.",
+        "Le distinte si aprono subito anche con migliaia di ordini: il programma costruisce solo le righe che si vedono.",
+        "Ogni scritta ha almeno 4,5:1 di contrasto sul suo fondo, controllato colore per colore."
       ],
       "story": [
         {
           "h": "L'idea",
-          "p": "In un’azienda di zanzariere la segreteria fa preventivi, ordini, distinte di taglio, etichette e documenti di trasporto con un programma solo. Prima di correggerlo l’ho provato con gli occhi della segretaria: 33 cose da correggere e 52 da migliorare. Poi ho contato i gesti dei suoi quattro compiti veri."
+          "p": "Chi lavora in ufficio fa preventivi, ordini, distinte di taglio, etichette e documenti di trasporto con un programma solo. Prima di disegnarlo ho contato i gesti di quattro compiti veri: 103 tasti, 39 clic e 10 punti in cui il gesto abituale dava un risultato sbagliato."
         },
         {
           "h": "Le scelte",
-          "p": "Per le Distinte sono nati tre progetti indipendenti, poi riuniti in uno. La pagina dell’ordine sta intera sullo schermo dell’ufficio, anche mentre si corregge un dato. Per tenere il programma semplice, il piano restante è sceso a 20 voci piccole: 9 rimandate, 2 tolte."
+          "p": "Ho messo quasi tutto il lavoro in tre posti: la pagina dell’ordine, gli ordini inseriti, le distinte. La pagina dell’ordine sta intera sullo schermo, anche mentre si corregge un dato. Nelle distinte i fogli da stampare stanno in una fascia in alto, e sotto ogni ordine ci sono le sue zanzariere."
         },
         {
           "h": "Dove si vede",
-          "p": "Consegnato il 17 novembre 2026. Con 1.800 ordini la pagina delle Distinte si apriva in 11,9 secondi; costruendo solo le righe visibili si apre in circa 0,3. Al primo avvio porta dentro le 50.466 righe dello storico ordini del programma di prima."
+          "p": "Gli stessi quattro compiti ora chiedono 97 tasti, e i punti in cui il gesto abituale sbaglia sono scesi da 10 a 5. Sopra ogni colonna degli ordini c’è una casella rosa che filtra mentre si scrive. Le distinte si aprono subito anche con migliaia di ordini, perché il programma costruisce solo le righe che si vedono."
         }
       ],
       "study": [
         {
           "title": "La ricerca",
-          "p": "Ho contato i gesti di quattro compiti veri: un ordine, i cinque fogli della distinta del giorno, un ordine cercato al telefono, un DDT. Prima delle correzioni costavano 103 tasti e 39 clic, con 10 punti in cui il gesto abituale dava un risultato sbagliato. Alla consegna: 97 tasti e 5 punti."
+          "p": "Ho contato i gesti di quattro compiti veri: un ordine, i cinque fogli della distinta del giorno, un ordine cercato al telefono, un DDT. Prima costavano 103 tasti e 39 clic, con 10 punti in cui il gesto abituale dava un risultato sbagliato. Dopo: 97 tasti e 5 punti."
         },
         {
           "title": "La struttura",
@@ -5008,7 +5008,7 @@
         },
         {
           "title": "Il sistema",
-          "p": "Ogni scritta ha almeno 4,5:1 sul suo fondo, e una prova automatica lo controlla colore per colore. L’arancio fa 2,94:1 sul bianco, quindi resta per bordi e pallini. Le caselle per filtrare gli ordini sono rosa, come la riga «Filtro Dati» del programma di prima.",
+          "p": "Ogni scritta ha almeno 4,5:1 sul suo fondo, e una prova automatica lo controlla colore per colore. L’arancio fa 2,94:1 sul bianco, quindi resta per bordi e pallini. Le caselle per filtrare gli ordini sono rosa e stanno sopra ogni colonna.",
           "palette": [
             {
               "name": "Fondo",
@@ -5053,12 +5053,12 @@
             {
               "kind": "text",
               "title": "Per chi",
-              "p": "In un’azienda di zanzariere la segreteria fa preventivi, ordini, distinte di taglio, etichette e documenti di trasporto con un programma solo. Prima di correggerlo l’ho provato con gli occhi della segretaria: 33 cose da correggere e 52 da migliorare."
+              "p": "Chi lavora in ufficio fa preventivi, ordini, distinte di taglio, etichette e documenti di trasporto con un programma solo, su uno schermo da 1366 per 768. Prima di disegnarlo ho provato il lavoro con i suoi occhi, un compito alla volta."
             },
             {
               "kind": "text",
               "title": "La ricerca",
-              "p": "Ho contato i gesti di quattro compiti veri: un ordine, i cinque fogli della distinta del giorno, un ordine cercato al telefono, un DDT. Prima delle correzioni costavano 103 tasti e 39 clic, con 10 punti in cui il gesto abituale dava un risultato sbagliato. Alla consegna: 97 tasti e 5 punti."
+              "p": "Ho contato i gesti di quattro compiti veri: un ordine, i cinque fogli della distinta del giorno, un ordine cercato al telefono, un DDT. Prima costavano 103 tasti e 39 clic, con 10 punti in cui il gesto abituale dava un risultato sbagliato. Dopo: 97 tasti e 5 punti."
             },
             {
               "kind": "images",
@@ -5083,7 +5083,7 @@
           "blocks": [
             {
               "kind": "text",
-              "p": "Per le Distinte sono nati tre progetti indipendenti, giudicati e poi riuniti in una proposta sola. Il 13 novembre, per tenere il programma semplice, il piano restante è sceso a 20 voci piccole: 9 rimandate e 2 tolte."
+              "p": "Per le distinte ho disegnato tre proposte indipendenti, le ho messe a confronto e poi le ho riunite in una sola. Per tenere il programma semplice, il piano restante è sceso a 20 voci piccole: 9 rimandate e 2 tolte."
             },
             {
               "kind": "images",
@@ -5114,7 +5114,7 @@
             {
               "kind": "text",
               "title": "Il sistema",
-              "p": "Ogni scritta ha almeno 4,5:1 sul suo fondo, e una prova automatica lo controlla colore per colore. L’arancio fa 2,94:1 sul bianco, quindi resta per bordi e pallini. Le caselle per filtrare gli ordini sono rosa, come la riga «Filtro Dati» del programma di prima."
+              "p": "Ogni scritta ha almeno 4,5:1 sul suo fondo, e una prova automatica lo controlla colore per colore. L’arancio fa 2,94:1 sul bianco, quindi resta per bordi e pallini. Le caselle per filtrare gli ordini sono rosa e stanno sopra ogni colonna."
             },
             {
               "kind": "palette",
@@ -5172,14 +5172,14 @@
           "blocks": [
             {
               "kind": "text",
-              "p": "Consegnato il 17 novembre 2026. Con 1.800 ordini la pagina delle Distinte si apriva in 11,9 secondi; costruendo solo le righe visibili si apre in circa 0,3. Al primo avvio porta dentro le 50.466 righe dello storico ordini del programma di prima."
+              "p": "Gli stessi quattro compiti ora chiedono 97 tasti, e i punti in cui il gesto abituale sbaglia sono scesi da 10 a 5. Sopra ogni colonna degli ordini c’è una casella rosa che filtra mentre si scrive. Le distinte si aprono subito anche con migliaia di ordini, perché il programma costruisce solo le righe che si vedono."
             },
             {
               "kind": "facts",
               "items": [
-                "Consegnato il 17 novembre 2026.",
-                "Con 1.800 ordini le Distinte si aprivano in 11,9 secondi, ora in circa 0,3.",
-                "Al primo avvio porta dentro le 50.466 righe dello storico ordini del programma di prima."
+                "Quattro compiti veri contati prima e dopo: da 103 a 97 tasti, e da 10 a 5 i punti in cui il gesto abituale dava un risultato sbagliato.",
+                "Le distinte si aprono subito anche con migliaia di ordini.",
+                "Ogni scritta ha almeno 4,5:1 di contrasto sul suo fondo, controllato colore per colore."
               ]
             },
             {
@@ -5211,7 +5211,7 @@
           "src": "media/works/zanzanext/02-1146.webp",
           "w": 1146,
           "h": 768,
-          "alt": "La scheda «Ordini inseriti» con quattro righe, una scelta, e le caselle per filtrare",
+          "alt": "La scheda «Ordini inseriti» con cinque righe, una scelta, e sopra ogni colonna la casella rosa per filtrare",
           "caption": ""
         },
         {
@@ -5225,10 +5225,11 @@
           "src": "media/works/zanzanext/04-1366.webp",
           "w": 1366,
           "h": 768,
-          "alt": "Il primo avvio dopo l’importazione dal vecchio programma, col messaggio «Importazione completata»",
+          "alt": "Le Distinte nella finestra intera: a sinistra le voci del programma, in alto i fogli da stampare, sotto le distinte divise per cliente e ordine",
           "caption": ""
         }
-      ]
+      ],
+      "live": "prove/zanzanext/"
     },
     "interlingua": {
       "index": 20,
